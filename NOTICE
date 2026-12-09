@@ -1,0 +1,31 @@
+# 第三者の著作物
+
+## IPAゴシック (IPAGothic)
+
+帳票の PDF に埋め込む日本語フォント。`assets/fonts/` に、配布物のまま (改変なし、名前の変更なし) 同梱している。
+
+| 項目 | 内容 |
+|---|---|
+| フォント | IPAゴシック (IPAGothic) `ipag.ttf` |
+| 版 | 003.03 (配布物 `ipag00303.zip`) |
+| 権利者 | 独立行政法人情報処理推進機構 (IPA) |
+| ライセンス | IPA Font License v1.0 (全文は `assets/fonts/IPA_Font_License_Agreement_v1.0.txt`) |
+| 配布元 | https://moji.or.jp/ipafont/ (配布物: https://moji.or.jp/wp-content/ipafont/IPAfont/ipag00303.zip) |
+| 取得日 | 2026-12-09 |
+
+SHA-256 (取得したファイルそのもの)。
+
+| ファイル | SHA-256 |
+|---|---|
+| `ipag00303.zip` | `b5e6f61de7465476f2f946dd83ee0961dc4d0ceea0833d253bb697297f232d97` |
+| `assets/fonts/ipag.ttf` | `503af4a8b84d1079b8e2e358dc7f7a7fb8cb7a1f212f35eaef6782dbfc75a55e` |
+| `assets/fonts/IPA_Font_License_Agreement_v1.0.txt` | `4c84dd528ec3044638ec346fc1ee27cd1eb95dfc04cbc6a881b3ca7a7f517e54` |
+| `assets/fonts/Readme_ipag00303.txt` | `5ffd382da017f676b41700778e07afa03155dce28323a2cbbadb6bf26be7912e` |
+
+再配布の条件 (ライセンス 3 条 2 項) との対応。
+
+- 許諾プログラムの名称を変えない。`ipag.ttf` のまま同梱する。
+- 許諾プログラムに加工その他の改変を加えない。`test/pdf/font.test.ts` が SHA-256 の一致を確かめる。
+- 本契約の写しを許諾プログラムに添付する。同じフォルダに `IPA_Font_License_Agreement_v1.0.txt` を置く。
+
+生成した PDF にフォントを埋め込む (サブセットにする) ことは、ライセンス 2 条 5 項により、PDF の複製・配布に義務を負わない。
