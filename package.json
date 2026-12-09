@@ -12,11 +12,16 @@
     "test": "vitest run",
     "check": "npm run typecheck && npm run lint && npm run test",
     "migrate": "node tools/migrate-legacy.ts",
+    "init-db": "node tools/init-db.ts",
+    "add-user": "node tools/add-user.ts",
+    "start": "node src/web/server.ts",
     "test:real-sample": "vitest run test/migrate/real-sample.test.ts"
   },
   "dependencies": {
+    "@hono/node-server": "^2.1.11",
     "better-sqlite3": "^13.2.0",
-    "decimal.js": "^10.6.0"
+    "decimal.js": "^10.6.0",
+    "hono": "^5.0.0"
   },
   "devDependencies": {
     "@types/better-sqlite3": "^9.6.0",

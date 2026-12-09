@@ -1,0 +1,23 @@
+body { font-family: "Yu Gothic UI", "Meiryo", sans-serif; font-size: 18.7px; margin: 0; color: #111; }
+.bar { display: flex; gap: 1.5em; align-items: center; padding: .4em 1em; background: #234; color: #fff; }
+.bar a { color: #fff; margin-right: .8em; }
+.bar .logout { margin-left: auto; display: flex; gap: .8em; align-items: center; }
+main { padding: 0 1em 2em; }
+table { border-collapse: collapse; margin-bottom: 1em; }
+th, td { border: 1px solid #999; padding: .15em .6em; text-align: left; }
+th { background: #eee; }
+tr.selected { background: #fff3c4; }
+.row { display: flex; gap: .6em; align-items: baseline; margin: .35em 0; flex-wrap: wrap; }
+.row label { min-width: 11em; }
+.required { color: #b00; font-size: .8em; }
+.hint { color: #555; font-size: .85em; }
+.field-error { color: #b00; }
+.errors { border: 2px solid #b00; background: #fee; padding: .4em .8em; margin: .8em 0; }
+.notice { border: 2px solid #c80; background: #ffe; padding: .4em .8em; margin: .8em 0; }
+.flash { border: 2px solid #080; background: #efe; padding: .4em .8em; margin: .8em 0; }
+.actions { display: flex; gap: .8em; margin: 1em 0; }
+.submitted dt { font-weight: bold; }
+.submitted dd { margin: 0 0 .3em 1em; }
+input[readonly] { background: #eee; }
+input.num { width: 7em; text-align: right; }
+fieldset { border: 0; padding: 0; margin: 0; }
