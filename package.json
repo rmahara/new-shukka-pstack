@@ -10,7 +10,9 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
-    "check": "npm run typecheck && npm run lint && npm run test"
+    "check": "npm run typecheck && npm run lint && npm run test",
+    "migrate": "node tools/migrate-legacy.ts",
+    "test:real-sample": "vitest run test/migrate/real-sample.test.ts"
   },
   "dependencies": {
     "better-sqlite3": "^13.2.0",
