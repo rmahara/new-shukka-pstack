@@ -17,7 +17,7 @@ export type SetteiInput = {
   readonly saKeta: SaKeta;
 };
 
-function kijunResult(raw: string | undefined, kbn: ZairyoKbn): FieldResult<Dec> {
+export function kijunResult(raw: string | undefined, kbn: ZairyoKbn): FieldResult<Dec> {
   const label = `合否判定基準（${ZAIRYO_KBN[kbn].mei}）`;
   const result = decimalField(raw, label, { seisu: 3, shosu: 3, required: true });
   if (!result.ok) return result;
