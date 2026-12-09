@@ -10,6 +10,7 @@ const NAV = [
   ['/', 'メニュー'],
   ['/shukka/yotei', '出荷予定'],
   ['/shukka/jisseki', '出荷実績'],
+  ['/shukka/dokaju', '動荷重'],
   ['/master/keiyaku', '契約'],
   ['/master/haigo', '配合'],
   ['/master/bin', 'ビン'],

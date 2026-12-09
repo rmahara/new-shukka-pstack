@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs';
 import { requireLogin } from './auth.ts';
 import type { AppDeps, Env } from './context.ts';
 import { binRoutes } from './routes/bin.ts';
+import { dokajuRoutes } from './routes/dokaju.ts';
 import { haigoRoutes } from './routes/haigo.ts';
 import { jissekiRoutes } from './routes/jisseki.ts';
 import { keiyakuRoutes } from './routes/keiyaku.ts';
@@ -60,6 +61,7 @@ export function createApp(options: AppOptions): Hono<Env> {
   secured.route('/admin/settei', setteiRoutes(deps));
   secured.route('/shukka/yotei', yoteiRoutes(deps));
   secured.route('/shukka/jisseki', jissekiRoutes(deps));
+  secured.route('/shukka/dokaju', dokajuRoutes(deps));
   app.route('/', secured);
 
   app.notFound((c) => c.html(messagePage('ページがありません', '指定されたページはありません。', null), 404));

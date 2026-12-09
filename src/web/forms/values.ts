@@ -2,11 +2,13 @@
 import type { Context } from 'hono';
 import { toFixed, toText } from '../../domain/decimal.ts';
 import type { FormValues } from '../../domain/rules/field.ts';
+import { MEISAI_FIELD } from '../../domain/rules/dokaju.ts';
 import { hyojiSuchi, TANNI_FIELD, type StoredTanniRow, type TanniBin } from '../../domain/rules/haigo.ts';
 import { kijunField } from '../../domain/rules/settei.ts';
 import { ZAIRYO_KBNS } from '../../domain/zairyo-kbn.ts';
 import type { BinRow, HaigoRow, JissekiRow, KeiyakuRow, SetteiRow, YoteiRow } from '../../db/rows.ts';
 import type { BinNo } from '../../domain/primitives.ts';
+import type { BatchDetail, Mokuteki } from '../../usecase/dokaju.ts';
 
 /** 送られたフォームから、文字列の値だけを取る。同じ名前が複数あれば先頭だけ */
 export async function readForm(c: Context): Promise<FormValues> {
@@ -63,3 +65,26 @@ export const yoteiToValues = (r: YoteiRow): FormValues => ({
 
 /** 伝票の入力欄の値。製造量は小数 2 桁の書式で出す (01 §1.2) */
 export const jissekiToValues = (r: JissekiRow): FormValues => ({ sha_ban: r.shaBan, seizo_ryo: toFixed(r.seizoRyo, 2), hatsu_jikoku: r.hatsuJikoku });
+
+const blank = (value: number | null): string => (value === null ? '' : String(value));
+
+/** 新規のバッチの入力欄の値。番号は目安の初期値 (上限の次は空)。明細は空欄 (01 R-D01、R-D02、R-D09) */
+export const batchShinkiValues = (mokuteki: Mokuteki | null): FormValues => ({
+  batch_no: blank(mokuteki?.batchNo ?? null), ruikei_batch_no: blank(mokuteki?.ruikeiBatchNo ?? null), keiryo_jikoku: '', neri_ryo: '',
+});
+
+/** 登録済みのバッチの入力欄の値。練量は小数 2 桁、設定値・計量値・表面水率はビンの桁と値の桁の大きい方で出し、丸めない (01 R-D07、設計書 8 章 No.16) */
+export function batchToValues(r: BatchDetail, bins: readonly TanniBin[]): FormValues {
+  const byBin = new Map(r.meisai.map((m) => [m.binNo, m] as const));
+  const meisai = bins.flatMap((bin) => {
+    const m = byBin.get(bin.binNo);
+    return [
+      [MEISAI_FIELD.settei(bin.binNo), hyojiSuchi(m?.settei ?? null, bin.keta)],
+      [MEISAI_FIELD.keiryo(bin.binNo), hyojiSuchi(m?.keiryo ?? null, bin.keta)],
+      [MEISAI_FIELD.hyomensui(bin.binNo), m?.kind === 'kotsuzai' ? hyojiSuchi(m.hyomensui, 1) : ''],
+    ] as const;
+  });
+  return {
+    ruikei_batch_no: String(r.ruikeiBatchNo), keiryo_jikoku: r.keiryoJikoku ?? '', neri_ryo: toFixed(r.neriRyo, 2), ...Object.fromEntries(meisai),
+  };
+}
