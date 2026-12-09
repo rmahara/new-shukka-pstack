@@ -23,6 +23,19 @@ const domainRestrictedSyntax = [
   { selector: "CallExpression[callee.property.name='toFixed']", message: 'Number#toFixed は使わない。Dec の toFixed を使う。' },
 ];
 
+// 設計書 1.4 節の帳票 (pdf/)。紙面の組み立て (*-layout.ts、*-gyo.ts、ops.ts) は純粋な関数で、DB も pdfkit も node: も触らない。
+// pdfkit を触ってよいのは draw.ts と render.ts だけ。どちらも DB・HTTP・外側の層は触らない。
+const pdfOuterLayers = { group: ['**/db', '**/db/**', '**/usecase', '**/usecase/**', '**/web', '**/web/**'], message: 'pdf/ は外側の層を import しない。' };
+const pdfCommonPaths = [
+  { name: 'better-sqlite3', message: 'pdf/ は DB を触らない。値は usecase/ が組み立てて渡す。' },
+  { name: 'hono', message: 'pdf/ は HTTP を触らない。' },
+  { name: 'decimal.js', message: 'decimal.js を import してよいのは domain/decimal.ts だけ。' },
+];
+const pdfLayoutRestrictedImports = {
+  paths: [...pdfCommonPaths, { name: 'pdfkit', message: 'pdfkit を触ってよいのは pdf/draw.ts と pdf/render.ts だけ。紙面の組み立ては表示リスト (ops) を返す純粋な関数にする。' }, ...nodeBuiltins.map((name) => ({ name, message: '紙面の組み立ては外の世界を触らない。' }))],
+  patterns: [pdfOuterLayers, { group: ['node:*'], message: '紙面の組み立ては外の世界を触らない。' }],
+};
+
 export default tseslint.config(
   { ignores: ['node_modules/**', 'coverage/**', 'dist/**'] },
   ...tseslint.configs.recommended,
@@ -31,6 +44,16 @@ export default tseslint.config(
     rules: {
       'no-restricted-imports': ['error', domainRestrictedImports],
       'no-restricted-syntax': ['error', ...domainRestrictedSyntax],
+    },
+  },
+  {
+    files: ['src/pdf/**/*.ts'],
+    rules: { 'no-restricted-imports': ['error', pdfLayoutRestrictedImports] },
+  },
+  {
+    files: ['src/pdf/draw.ts', 'src/pdf/render.ts'],
+    rules: {
+      'no-restricted-imports': ['error', { paths: pdfCommonPaths, patterns: [pdfOuterLayers] }],
     },
   },
   {

@@ -60,4 +60,33 @@ describe('層の規則 (設計書 1.3)', () => {
       expect(messages.filter((m) => m.startsWith('no-restricted-syntax'))).not.toEqual([]);
     });
   });
+
+  describe('pdf/ の紙面の組み立ては純粋 (設計書 1.4)', () => {
+    it.each([
+      ['pdfkit', "import PDFDocument from 'pdfkit';"],
+      ['node:fs', "import fs from 'node:fs';"],
+      ['better-sqlite3', "import Database from 'better-sqlite3';"],
+      ['../usecase', "import { x } from '../usecase/report.ts';"],
+      ['decimal.js', "import Decimal from 'decimal.js';"],
+    ])('src/pdf/tanniryo-layout.ts から %s を import すると lint が落ちる', async (_name, code) => {
+      const messages = await lint('src/pdf/tanniryo-layout.ts', code);
+      expect(messages.filter((m) => m.startsWith('no-restricted-imports'))).not.toEqual([]);
+    });
+
+    it('pdfkit を import してよいのは draw.ts と render.ts', async () => {
+      const code = "import PDFDocument from 'pdfkit';\nexport const P = PDFDocument;";
+      expect(await lint('src/pdf/render.ts', code)).toEqual([]);
+      expect(await lint('src/pdf/draw.ts', code)).toEqual([]);
+    });
+
+    it('draw.ts と render.ts も DB と外側の層は触れない', async () => {
+      const messages = await lint('src/pdf/draw.ts', "import { x } from '../db/connection.ts';");
+      expect(messages.filter((m) => m.startsWith('no-restricted-imports'))).not.toEqual([]);
+    });
+
+    it('pdf/ から domain/ は import してよい', async () => {
+      const messages = await lint('src/pdf/tanniryo-gyo.ts', "import { formatSuchi } from '../domain/tanniryo/format.ts';\nexport const f = formatSuchi;");
+      expect(messages).toEqual([]);
+    });
+  });
 });
