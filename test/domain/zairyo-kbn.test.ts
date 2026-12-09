@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseBinNo } from '../../src/domain/primitives.ts';
-import { ZAIRYO_KBN, type KotsuzaiKbn, type ZairyoKbn } from '../../src/domain/zairyo-kbn.ts';
+import { isKotsuzai, KBN_MIZU, ZAIRYO_KBN, ZAIRYO_KBNS, type KotsuzaiKbn, type ZairyoKbn } from '../../src/domain/zairyo-kbn.ts';
 
 const kbns = [1, 2, 3, 4, 5, 6] as const satisfies readonly ZairyoKbn[];
 
@@ -31,5 +31,14 @@ describe('材料区分の表 (02 §2.5)', () => {
   it('区分の外は型エラー', () => {
     // @ts-expect-error 7 は材料区分ではない
     void ZAIRYO_KBN[7];
+  });
+
+  it('区分の並びは表のキーと同じ (1〜6)。水の区分は表で「水」', () => {
+    expect(ZAIRYO_KBNS).toEqual(kbns);
+    expect(ZAIRYO_KBN[KBN_MIZU].mei).toBe('水');
+  });
+
+  it('isKotsuzai は表面水率を持つ区分 (4、5) だけ true', () => {
+    expect(kbns.filter(isKotsuzai)).toEqual([4, 5]);
   });
 });
