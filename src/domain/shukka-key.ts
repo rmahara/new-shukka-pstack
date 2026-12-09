@@ -1,5 +1,5 @@
 import {
-  parseEdaban, parseRuikeiDaisu, parseShukkaNo, type BatchNo, type Edaban, type RuikeiDaisu, type ShukkaBi, type ShukkaNo,
+  parseBatchNo, parseEdaban, parseRuikeiDaisu, parseShukkaNo, type BatchNo, type Edaban, type RuikeiDaisu, type ShukkaBi, type ShukkaNo,
 } from './primitives.ts';
 
 export type YoteiKey = { readonly shukkaBi: ShukkaBi; readonly shukkaNo: ShukkaNo; readonly edaban: Edaban };
@@ -30,6 +30,18 @@ export function parseDenpyoKey(shukkaBi: ShukkaBi, text: string): DenpyoKey | nu
   const yotei = parseYoteiKey(shukkaBi, text.slice(0, cut));
   const ruikeiDaisu = parseRuikeiDaisu(text.slice(cut + 1));
   return yotei === null || ruikeiDaisu === null ? null : { ...yotei, ruikeiDaisu };
+}
+
+/** 「出荷No-枝番-累計台数-バッチ数」(例: 001-01-02-03)。URL とメッセージで使う */
+export const formatBatch = (key: BatchKey): string => `${formatDenpyo(key)}-${pad(key.batchNo, 2)}`;
+
+/** URL の「001-01-02-03」を、出荷日と合わせてバッチのキーにする */
+export function parseBatchKey(shukkaBi: ShukkaBi, text: string): BatchKey | null {
+  const cut = text.lastIndexOf('-');
+  if (cut < 0) return null;
+  const denpyo = parseDenpyoKey(shukkaBi, text.slice(0, cut));
+  const batchNo = parseBatchNo(text.slice(cut + 1));
+  return denpyo === null || batchNo === null ? null : { ...denpyo, batchNo };
 }
 
 const JST_OFFSET_MS = 9 * 60 * 60 * 1000;

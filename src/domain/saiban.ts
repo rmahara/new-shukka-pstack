@@ -1,4 +1,4 @@
-import type { Edaban, RuikeiDaisu, ShukkaNo, TojitsuRuikeiDaisu } from './primitives.ts';
+import type { BatchNo, Edaban, RuikeiBatchNo, RuikeiDaisu, ShukkaNo, TojitsuRuikeiDaisu } from './primitives.ts';
 
 export type TsugiNo = { readonly ok: true; readonly no: number } | { readonly ok: false };
 
@@ -15,6 +15,10 @@ export function tsugiNo(saidai: number | null, jogen: number | null): TsugiNo {
 export const SHUKKA_NO_JOGEN = 999;
 export const EDABAN_JOGEN = 99;
 
+/** バッチ数 (伝票の中の番号。01 R-D01) と当日累計バッチ数 (1 日の通し番号。01 R-D02) の上限。利用者が直せる初期値の元になる */
+export const BATCH_NO_JOGEN = 99;
+export const RUIKEI_BATCH_NO_JOGEN = 999;
+
 type Tsugi<N extends number> = { readonly ok: true; readonly no: N } | { readonly ok: false };
 
 // 上限の内側の最大 + 1 だけを、番号の型にする。上限は parse 関数の範囲 (primitives.ts) と同じ
@@ -22,3 +26,5 @@ export const tsugiShukkaNo = (saidai: number | null): Tsugi<ShukkaNo> => tsugiNo
 export const tsugiEdaban = (saidai: number | null): Tsugi<Edaban> => tsugiNo(saidai, EDABAN_JOGEN) as Tsugi<Edaban>;
 export const tsugiRuikeiDaisu = (saidai: number | null): RuikeiDaisu => (tsugiNo(saidai, null) as Tsugi<RuikeiDaisu> & { ok: true }).no;
 export const tsugiTojitsu = (saidai: number | null): TojitsuRuikeiDaisu => (tsugiNo(saidai, null) as Tsugi<TojitsuRuikeiDaisu> & { ok: true }).no;
+export const tsugiBatchNo = (saidai: number | null): Tsugi<BatchNo> => tsugiNo(saidai, BATCH_NO_JOGEN) as Tsugi<BatchNo>;
+export const tsugiRuikeiBatchNo = (saidai: number | null): Tsugi<RuikeiBatchNo> => tsugiNo(saidai, RUIKEI_BATCH_NO_JOGEN) as Tsugi<RuikeiBatchNo>;

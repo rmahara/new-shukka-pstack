@@ -8,3 +8,5 @@ import type { BinNo } from './primitives.ts';
 export type MeisaiRow =
   | { readonly kind: 'kotsuzai'; readonly binNo: BinNo; readonly settei: Dec; readonly keiryo: Dec; readonly hyomensui: Dec | null }
   | { readonly kind: 'sonota'; readonly binNo: BinNo; readonly settei: Dec; readonly keiryo: Dec };
+
+export type NonEmpty<T> = readonly [T, ...T[]];

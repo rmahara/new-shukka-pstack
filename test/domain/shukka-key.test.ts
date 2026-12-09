@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseEdaban, parseRuikeiDaisu, parseShukkaBi, parseShukkaNo } from '../../src/domain/primitives.ts';
-import { formatDenpyo, formatYotei, nihonBi, parseDenpyoKey, parseYoteiKey, type DenpyoKey, type YoteiKey } from '../../src/domain/shukka-key.ts';
+import { formatBatch, formatDenpyo, formatYotei, nihonBi, parseBatchKey, parseDenpyoKey, parseYoteiKey, type DenpyoKey, type YoteiKey } from '../../src/domain/shukka-key.ts';
 
 function must<T>(value: T | null): T {
   if (value === null) throw new Error('parse に失敗');
@@ -53,5 +53,20 @@ describe('今日 (日本時間)', () => {
     expect(nihonBi(new Date('2026-12-09T14:59:59.000Z'))).toBe('2026-12-09');
     expect(nihonBi(new Date('2026-12-09T15:00:00.000Z'))).toBe('2026-12-10');
     expect(nihonBi(new Date('2026-12-31T15:00:00.000Z'))).toBe('2027-01-01');
+  });
+});
+
+describe('バッチのキー (URL の「001-01-02-03」)', () => {
+  const bi = must(parseShukkaBi('2026-12-01'));
+
+  it('伝票の後ろにバッチ数 (2 桁) を付ける。読んで書くと同じ文字になる', () => {
+    const key = must(parseBatchKey(bi, '001-01-02-03'));
+    expect(key).toEqual({ shukkaBi: bi, shukkaNo: 1, edaban: 1, ruikeiDaisu: 2, batchNo: 3 });
+    expect(formatBatch(key)).toBe('001-01-02-03');
+    expect(parseBatchKey(bi, '1-1-100-99')?.ruikeiDaisu).toBe(100);
+  });
+
+  it('個数が合わない、バッチ数が 0 か 100 以上、半角数字以外は null', () => {
+    for (const s of ['', '001-01-02', '001-01-02-00', '001-01-02-100', '001-01-02-x', '001-01-00-01', '001-01-02-03-04']) expect(parseBatchKey(bi, s), s).toBeNull();
   });
 });
