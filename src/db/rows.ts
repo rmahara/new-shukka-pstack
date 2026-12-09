@@ -2,10 +2,13 @@
 // DB の CHECK を通った行だけが入るので、parse に失敗したら DB が壊れている。黙って直さず例外にする。
 import { parseDec, type Dec } from '../domain/decimal.ts';
 import { parseRole, type Role } from '../domain/auth-policy.ts';
+import { denpyoJotai, yoteiJotai, type DenpyoJotai, type YoteiJotai } from '../domain/jotai.ts';
 import {
-  parseBinKigo, parseBinNo, parseHaigoNo, parseKeiryoKeta, parseKeiyakuCd, parseSaKeta, parseZairyoKbn,
-  type BinNo, type HaigoNo, type KeiyakuCd, type SaKeta,
+  parseBinKigo, parseBinNo, parseEdaban, parseHaigoNo, parseJikoku, parseKeiryoKeta, parseKeiyakuCd, parseRuikeiDaisu, parseSaKeta, parseShukkaBi, parseShukkaNo,
+  parseTojitsuRuikeiDaisu, parseZairyoKbn,
+  type BinNo, type HaigoNo, type Jikoku, type KeiyakuCd, type SaKeta, type TojitsuRuikeiDaisu,
 } from '../domain/primitives.ts';
+import type { DenpyoKey, YoteiKey } from '../domain/shukka-key.ts';
 import type { StoredTanniRow, TanniBin } from '../domain/rules/haigo.ts';
 import type { HanteiKijun } from '../domain/tanniryo/types.ts';
 
@@ -107,5 +110,50 @@ export function toUser(row: Row): UserRow {
     userId: int(t, row, 'user_id'), loginId: str(t, row, 'login_id'), shimei: str(t, row, 'shimei'), passwordHash: str(t, row, 'password_hash'),
     role: need(t, 'role', row['role'], parseRole(str(t, row, 'role'))), yuko: flag(t, row, 'yuko'), loginShippai: int(t, row, 'login_shippai'),
     lockMade: lockMade === null ? null : str(t, row, 'lock_made'),
+  };
+}
+
+// ===== 出荷予定と出荷実績 (一覧と 1 件の読み取り。表の結合の結果) =====
+function yoteiKeyOf(t: string, row: Row): YoteiKey {
+  return {
+    shukkaBi: need(t, 'shukka_bi', row['shukka_bi'], parseShukkaBi(str(t, row, 'shukka_bi'))),
+    shukkaNo: need(t, 'shukka_no', row['shukka_no'], parseShukkaNo(int(t, row, 'shukka_no'))),
+    edaban: need(t, 'edaban', row['edaban'], parseEdaban(int(t, row, 'edaban'))),
+  };
+}
+
+export type YoteiRow = {
+  readonly key: YoteiKey; readonly keiyakuCd: KeiyakuCd; readonly sekoshaMei: string; readonly genbaMei: string;
+  readonly haigoNo: HaigoNo; readonly yobikata: string; readonly yoteiSuryo: Dec; readonly kaishiJikoku: Jikoku; readonly biko: string;
+  readonly version: number; readonly jotai: YoteiJotai;
+};
+/** t_yotei に t_shukka (契約)、m_keiyaku、m_haigo を結合した行。jisseki_kensu はその予定の伝票の件数 */
+export function toYoteiRow(row: Row): YoteiRow {
+  const t = 'yotei';
+  return {
+    key: yoteiKeyOf(t, row),
+    keiyakuCd: need(t, 'keiyaku_cd', row['keiyaku_cd'], parseKeiyakuCd(str(t, row, 'keiyaku_cd'))),
+    sekoshaMei: str(t, row, 'sekosha_mei'), genbaMei: str(t, row, 'genba_mei'),
+    haigoNo: need(t, 'haigo_no', row['haigo_no'], parseHaigoNo(str(t, row, 'haigo_no'))), yobikata: str(t, row, 'yobikata'),
+    yoteiSuryo: decimal(t, row, 'yotei_suryo'), kaishiJikoku: need(t, 'kaishi_jikoku', row['kaishi_jikoku'], parseJikoku(str(t, row, 'kaishi_jikoku'))),
+    biko: str(t, row, 'biko'), version: int(t, row, 'version'), jotai: yoteiJotai(int(t, row, 'jisseki_kensu')),
+  };
+}
+
+export type JissekiRow = {
+  readonly key: DenpyoKey; readonly tojitsuRuikeiDaisu: TojitsuRuikeiDaisu; readonly shaBan: string; readonly seizoRyo: Dec; readonly hatsuJikoku: Jikoku;
+  readonly version: number; readonly keiyakuCd: KeiyakuCd; readonly sekoshaMei: string; readonly genbaMei: string; readonly haigoNo: HaigoNo;
+  readonly jotai: DenpyoJotai;
+};
+/** t_jisseki に予定の契約と配合 (写しではなく結合) を足した行。batch_kensu はその伝票の動荷重のバッチ数 */
+export function toJissekiRow(row: Row): JissekiRow {
+  const t = 'jisseki';
+  return {
+    key: { ...yoteiKeyOf(t, row), ruikeiDaisu: need(t, 'ruikei_daisu', row['ruikei_daisu'], parseRuikeiDaisu(int(t, row, 'ruikei_daisu'))) },
+    tojitsuRuikeiDaisu: need(t, 'tojitsu_ruikei_daisu', row['tojitsu_ruikei_daisu'], parseTojitsuRuikeiDaisu(int(t, row, 'tojitsu_ruikei_daisu'))),
+    shaBan: str(t, row, 'sha_ban'), seizoRyo: decimal(t, row, 'seizo_ryo'),
+    hatsuJikoku: need(t, 'hatsu_jikoku', row['hatsu_jikoku'], parseJikoku(str(t, row, 'hatsu_jikoku'))), version: int(t, row, 'version'),
+    keiyakuCd: need(t, 'keiyaku_cd', row['keiyaku_cd'], parseKeiyakuCd(str(t, row, 'keiyaku_cd'))), sekoshaMei: str(t, row, 'sekosha_mei'), genbaMei: str(t, row, 'genba_mei'),
+    haigoNo: need(t, 'haigo_no', row['haigo_no'], parseHaigoNo(str(t, row, 'haigo_no'))), jotai: denpyoJotai(int(t, row, 'batch_kensu')),
   };
 }

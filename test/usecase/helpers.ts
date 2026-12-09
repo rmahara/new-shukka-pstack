@@ -7,6 +7,8 @@ import { parseBin, type BinInput } from '../../src/domain/rules/bin.ts';
 import { parseHaigo, parseTanni, type HaigoInput } from '../../src/domain/rules/haigo.ts';
 import { parseKeiyaku, type KeiyakuInput } from '../../src/domain/rules/keiyaku.ts';
 import type { TanniGyo } from '../../src/domain/haigo-hanei.ts';
+import { parseJisseki, type JissekiInput } from '../../src/domain/rules/jisseki.ts';
+import { parseYoteiKoshin, parseYoteiShinki, type YoteiKoshinInput, type YoteiShinkiInput } from '../../src/domain/rules/yotei.ts';
 import { ensureSettei } from '../../src/usecase/settei.ts';
 import { listTanniBins, storedTanni } from '../../src/usecase/haigo.ts';
 
@@ -57,3 +59,22 @@ export function seedShukka(db: Database.Database, withJisseki: boolean): void {
     db.prepare("INSERT INTO t_jisseki (shukka_bi, shukka_no, edaban, ruikei_daisu, tojitsu_ruikei_daisu, sha_ban, seizo_ryo, hatsu_jikoku) VALUES ('2026-12-01', 1, 1, 1, 1, '1234', '3.75', '08:10')").run();
   }
 }
+
+/** 契約 K001〜K003 (有効) と K009 (無効)、配合 A04163、B00001、C00001 (有効) と Z00009 (無効)。単位量は持たない */
+export function seedMasters(db: Database.Database): void {
+  for (const [cd, mei, yuko] of [['K001', '市民ホール新築', 1], ['K002', '駅前ビル', 1], ['K003', '三号館', 1], ['K009', '休止中の現場', 0]] as const) {
+    db.prepare('INSERT INTO m_keiyaku (keiyaku_cd, sekosha_mei, genba_mei, yuko) VALUES (?, ?, ?, ?)').run(cd, '架空建設', mei, yuko);
+  }
+  for (const [no, yuko] of [['A04163', 1], ['B00001', 1], ['C00001', 1], ['Z00009', 0]] as const) {
+    db.prepare("INSERT INTO m_haigo (haigo_no, yobikata, yoseki_warimashi, yuko) VALUES (?, '普通 24-18-20 N', '1.015', ?)").run(no, yuko);
+  }
+}
+
+export const yoteiValues = (o: FormValues = {}): FormValues => ({
+  shukka_bi: '2026-12-01', keiyaku_cd: 'K001', haigo_no: 'A04163', yotei_suryo: '10', kaishi_jikoku: '08:00', biko: '', ...o,
+});
+export const yotei = (o: FormValues = {}): YoteiShinkiInput => unwrap(parseYoteiShinki(yoteiValues(o)));
+export const yoteiKoshin = (o: FormValues = {}): YoteiKoshinInput => unwrap(parseYoteiKoshin(yoteiValues(o)));
+
+export const jissekiValues = (o: FormValues = {}): FormValues => ({ sha_ban: '1234', seizo_ryo: '3.75', hatsu_jikoku: '08:10', ...o });
+export const jisseki = (o: FormValues = {}): JissekiInput => unwrap(parseJisseki(jissekiValues(o)));
