@@ -77,3 +77,49 @@ function haneiKbn(kbn: ZairyoKbn, bins: readonly HaneiNyuryoku[]): KbnResult {
   }
   return { ok: true, ryo };
 }
+
+/** 配合情報の画面の 1 行 (1 ビン)。tanniRyo が表示中の配合表単位量 (02 §3.3) */
+export type TanniGyo = HaneiNyuryoku & { readonly tanniRyo: Dec | null };
+
+const sameDec = (a: Dec | null, b: Dec | null): boolean => (a === null || b === null ? a === b : cmp(a, b) === 0);
+
+/** 3 つの値がすべて同じ行どうしか。ビン番号で突き合わせる */
+function sameMeisai(a: readonly TanniGyo[], b: readonly TanniGyo[]): boolean {
+  const byBin = new Map(b.map((g) => [g.binNo, g] as const));
+  return (
+    a.length === b.length &&
+    a.every((g) => {
+      const other = byBin.get(g.binNo);
+      return other !== undefined && sameDec(g.hiritsu, other.hiritsu) && sameDec(g.haigoRyo, other.haigoRyo) && sameDec(g.tanniRyo, other.tanniRyo);
+    })
+  );
+}
+
+export type HaneiMachigai = { readonly kind: 'mishanei' } | { readonly kind: 'hanei-error'; readonly error: HaneiError };
+
+/**
+ * 登録するとき、送られた配合表単位量が反映の結果と合っているかを調べる (02 H-9〜H-11)。合っていれば null。
+ * 次のどれかなら調べずに通す。(1) 登録済みの値から何も変えていない (H-10。前の版から移した配合を、上段だけ直して登録できるように)。
+ * (2) 単位量も配合表単位量も全部空欄 (H-11。単位量なしの配合)。
+ */
+export function haneiMachigai(meisai: readonly TanniGyo[], stored: readonly TanniGyo[] | null): HaneiMachigai | null {
+  if (stored !== null && sameMeisai(meisai, stored)) return null;
+  if (meisai.every((g) => g.haigoRyo === null && g.tanniRyo === null)) return null;
+  const result = hanei(meisai);
+  if (!result.ok) return { kind: 'hanei-error', error: result.error };
+  const sameTanni = result.kekka.every((k, i) => sameDec(k.tanniRyo, meisai[i]?.tanniRyo ?? null));
+  return sameTanni ? null : { kind: 'mishanei' };
+}
+
+export type HaneiHenko = { readonly binNo: BinNo; readonly mae: Dec; readonly ato: Dec | null };
+
+/**
+ * 反映で、表示中の配合表単位量から、入力した単位量とも違う値に変わる行 (02 H-8)。
+ * 比率で分け直して、利用者が入れた値でない値に変わる行 (前の版から移した配合で起きる)。表示中の値が空欄の行は対象にしない。
+ */
+export function haneiHenko(meisai: readonly TanniGyo[], kekka: readonly HaneiKekka[]): readonly HaneiHenko[] {
+  return meisai.flatMap((g, i) => {
+    const ato = kekka[i]?.tanniRyo ?? null;
+    return g.tanniRyo !== null && !sameDec(ato, g.tanniRyo) && !sameDec(ato, g.haigoRyo) ? [{ binNo: g.binNo, mae: g.tanniRyo, ato }] : [];
+  });
+}

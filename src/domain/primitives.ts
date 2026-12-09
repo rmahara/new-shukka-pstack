@@ -1,3 +1,5 @@
+import { ZAIRYO_KBNS, type ZairyoKbn } from './zairyo-kbn.ts';
+
 // フォームの文字列と DB の値は、ここの parse 関数を通して初めて型になる (設計書 3.2)。
 // 失敗は null で返す。文言は呼ぶ側 (web/、usecase/) が付ける。
 declare const brand: unique symbol;
@@ -59,6 +61,7 @@ export const parseBinKigo = codeParser<BinKigo>(/^[0-9A-Za-z]+$/, 5);
 export const parseBinNo = choiceParser<BinNo>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
 export const parseKeiryoKeta = choiceParser<KeiryoKeta>([0, 1, 2, 3, 4]);
 export const parseSaKeta = choiceParser<SaKeta>([0, 1, 2]);
+export const parseZairyoKbn = choiceParser<ZairyoKbn>(ZAIRYO_KBNS);
 
 export const parseShukkaNo = rangeParser<ShukkaNo>(1, 999);
 export const parseEdaban = rangeParser<Edaban>(1, 99);
