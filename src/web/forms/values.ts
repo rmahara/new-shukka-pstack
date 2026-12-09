@@ -1,11 +1,11 @@
 // フォームの値 (文字列の表) の読み書き。送られた表から文字列の値だけを取り (ファイルや配列は捨てる)、DB の行を入力欄の値にする。
 import type { Context } from 'hono';
-import { toText } from '../../domain/decimal.ts';
+import { toFixed, toText } from '../../domain/decimal.ts';
 import type { FormValues } from '../../domain/rules/field.ts';
 import { hyojiSuchi, TANNI_FIELD, type StoredTanniRow, type TanniBin } from '../../domain/rules/haigo.ts';
 import { kijunField } from '../../domain/rules/settei.ts';
 import { ZAIRYO_KBNS } from '../../domain/zairyo-kbn.ts';
-import type { BinRow, HaigoRow, KeiyakuRow, SetteiRow } from '../../db/rows.ts';
+import type { BinRow, HaigoRow, JissekiRow, KeiyakuRow, SetteiRow, YoteiRow } from '../../db/rows.ts';
 import type { BinNo } from '../../domain/primitives.ts';
 
 /** 送られたフォームから、文字列の値だけを取る。同じ名前が複数あれば先頭だけ */
@@ -55,3 +55,11 @@ export function tanniToValues(bins: readonly TanniBin[], stored: ReadonlyMap<Bin
   });
   return Object.fromEntries(entries);
 }
+
+/** 予定の入力欄の値。予定数量は小数 2 桁の書式で出す (01 §1.1) */
+export const yoteiToValues = (r: YoteiRow): FormValues => ({
+  shukka_bi: r.key.shukkaBi, keiyaku_cd: r.keiyakuCd, haigo_no: r.haigoNo, yotei_suryo: toFixed(r.yoteiSuryo, 2), kaishi_jikoku: r.kaishiJikoku, biko: r.biko,
+});
+
+/** 伝票の入力欄の値。製造量は小数 2 桁の書式で出す (01 §1.2) */
+export const jissekiToValues = (r: JissekiRow): FormValues => ({ sha_ban: r.shaBan, seizo_ryo: toFixed(r.seizoRyo, 2), hatsu_jikoku: r.hatsuJikoku });

@@ -28,6 +28,8 @@ export type TextRow = RowBase & {
   readonly inputmode?: 'decimal' | 'numeric' | 'tel';
   readonly required?: boolean;
   readonly hint?: string;
+  /** コード欄の選択肢 (値, 表示)。<input list> と <datalist> で出す。選択肢にない値も打てる (設計書 6.3) */
+  readonly datalist?: readonly (readonly [string, string])[];
 };
 
 export function textRow(o: TextRow): Html {
@@ -35,7 +37,8 @@ export function textRow(o: TextRow): Html {
   return html`<div class="row">
     <label for="f-${o.name}">${o.label}${o.required ? html`<span class="required">（必須）</span>` : ''}</label>
     <input type="text" id="f-${o.name}" name="${o.name}" value="${o.state.values[o.name] ?? ''}" maxlength="${o.maxlength ?? 200}"
-      ${o.readonly ? 'readonly' : ''} ${o.inputmode ? html`inputmode="${o.inputmode}"` : ''} aria-invalid="${invalid ? 'true' : 'false'}" autocomplete="off">
+      ${o.readonly ? 'readonly' : ''} ${o.inputmode ? html`inputmode="${o.inputmode}"` : ''} ${o.datalist ? html`list="dl-${o.name}"` : ''} aria-invalid="${invalid ? 'true' : 'false'}" autocomplete="off">
+    ${o.datalist ? html`<datalist id="dl-${o.name}">${o.datalist.map(([value, label]) => html`<option value="${value}" label="${label}">`)}</datalist>` : ''}
     ${o.hint ? html`<span class="hint">${o.hint}</span>` : ''}${messagesOf(o.state.errors, o.name)}
   </div>`;
 }
@@ -74,4 +77,13 @@ export function staleBlock(state: FormState, labels: readonly (readonly [string,
     <p>ほかの人が先に更新しました。入力欄には最新の内容を出しています。送った内容は次のとおりです。必要なら入力し直してください。</p>
     <dl class="submitted">${labels.map(([name, label]) => html`<dt>${label}</dt><dd>${submitted[name] ?? ''}</dd>`)}</dl>
   </div>`;
+}
+
+/** 表示する出荷日を選ぶフォーム (GET)。画面のモードは URL で決まるので、日を変えると新規の状態に戻る (設計書 3.6、6.3) */
+export function biForm(action: string, bi: string, errors: readonly FieldError[]): Html {
+  return html`<form method="get" action="${action}" class="bi-form">
+  <label for="f-bi">表示する出荷日</label>
+  <input type="text" id="f-bi" name="bi" value="${bi}" maxlength="10" inputmode="numeric" aria-invalid="${errors.some((e) => e.field === 'bi') ? 'true' : 'false'}" autocomplete="off">
+  <button type="submit">表示</button>
+</form>`;
 }

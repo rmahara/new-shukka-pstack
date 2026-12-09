@@ -9,9 +9,11 @@ import { requireLogin } from './auth.ts';
 import type { AppDeps, Env } from './context.ts';
 import { binRoutes } from './routes/bin.ts';
 import { haigoRoutes } from './routes/haigo.ts';
+import { jissekiRoutes } from './routes/jisseki.ts';
 import { keiyakuRoutes } from './routes/keiyaku.ts';
 import { publicAuthRoutes, securedAuthRoutes } from './routes/auth.ts';
 import { setteiRoutes } from './routes/settei.ts';
+import { yoteiRoutes } from './routes/yotei.ts';
 import { messagePage } from './views/layout.ts';
 
 /** フォームの本文の上限 (バイト)。配合情報の一覧 (13 ビン × 3 欄) と備考が入る大きさに、余裕を見たもの */
@@ -56,6 +58,8 @@ export function createApp(options: AppOptions): Hono<Env> {
   secured.route('/master/haigo', haigoRoutes(deps));
   secured.route('/master/bin', binRoutes(deps));
   secured.route('/admin/settei', setteiRoutes(deps));
+  secured.route('/shukka/yotei', yoteiRoutes(deps));
+  secured.route('/shukka/jisseki', jissekiRoutes(deps));
   app.route('/', secured);
 
   app.notFound((c) => c.html(messagePage('ページがありません', '指定されたページはありません。', null), 404));
