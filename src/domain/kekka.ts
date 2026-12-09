@@ -14,6 +14,7 @@ export const nyuryokuError = (field: string, message: string): Kekka<never> => (
   ok: false,
   error: { kind: 'nyuryoku', errors: [{ field, message }] },
 });
+export const nyuryokuErrors = (errors: readonly FieldError[]): Kekka<never> => ({ ok: false, error: { kind: 'nyuryoku', errors } });
 export const nai: Kekka<never> = { ok: false, error: { kind: 'nai' } };
 export const kyogo: Kekka<never> = { ok: false, error: { kind: 'kyogo' } };
 export const kinshi = (message: string): Kekka<never> => ({ ok: false, error: { kind: 'kinshi', message } });

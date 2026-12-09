@@ -2,13 +2,15 @@
 // DB の CHECK を通った行だけが入るので、parse に失敗したら DB が壊れている。黙って直さず例外にする。
 import { parseDec, type Dec } from '../domain/decimal.ts';
 import { parseRole, type Role } from '../domain/auth-policy.ts';
+import type { MeisaiRow } from '../domain/meisai.ts';
 import { denpyoJotai, yoteiJotai, type DenpyoJotai, type YoteiJotai } from '../domain/jotai.ts';
 import {
-  parseBinKigo, parseBinNo, parseEdaban, parseHaigoNo, parseJikoku, parseKeiryoKeta, parseKeiyakuCd, parseRuikeiDaisu, parseSaKeta, parseShukkaBi, parseShukkaNo,
-  parseTojitsuRuikeiDaisu, parseZairyoKbn,
-  type BinNo, type HaigoNo, type Jikoku, type KeiyakuCd, type SaKeta, type TojitsuRuikeiDaisu,
+  parseBatchNo, parseBinKigo, parseBinNo, parseEdaban, parseHaigoNo, parseJikoku, parseKeiryoKeta, parseKeiyakuCd, parseRuikeiBatchNo, parseRuikeiDaisu, parseSaKeta,
+  parseShukkaBi, parseShukkaNo, parseTojitsuRuikeiDaisu, parseZairyoKbn,
+  type BinNo, type HaigoNo, type Jikoku, type KeiyakuCd, type RuikeiBatchNo, type SaKeta, type TojitsuRuikeiDaisu,
 } from '../domain/primitives.ts';
-import type { DenpyoKey, YoteiKey } from '../domain/shukka-key.ts';
+import type { BatchKey, DenpyoKey, YoteiKey } from '../domain/shukka-key.ts';
+import { isKotsuzai } from '../domain/zairyo-kbn.ts';
 import type { StoredTanniRow, TanniBin } from '../domain/rules/haigo.ts';
 import type { HanteiKijun } from '../domain/tanniryo/types.ts';
 
@@ -156,4 +158,39 @@ export function toJissekiRow(row: Row): JissekiRow {
     keiyakuCd: need(t, 'keiyaku_cd', row['keiyaku_cd'], parseKeiyakuCd(str(t, row, 'keiyaku_cd'))), sekoshaMei: str(t, row, 'sekosha_mei'), genbaMei: str(t, row, 'genba_mei'),
     haigoNo: need(t, 'haigo_no', row['haigo_no'], parseHaigoNo(str(t, row, 'haigo_no'))), jotai: denpyoJotai(int(t, row, 'batch_kensu')),
   };
+}
+
+// ===== 動荷重 (バッチの見出しと明細) =====
+export type BatchRow = {
+  readonly key: BatchKey; readonly ruikeiBatchNo: RuikeiBatchNo; readonly keiryoJikoku: Jikoku | null; readonly neriRyo: Dec; readonly version: number;
+  readonly shaBan: string; readonly genbaMei: string; readonly haigoNo: HaigoNo;
+};
+/** t_batch に伝票 (車番)、予定 (配合)、契約 (現場名) を結合した行。計量時刻は旧データだけ null (設計書 2.6) */
+export function toBatchRow(row: Row): BatchRow {
+  const t = 'batch';
+  const jikoku = row['keiryo_jikoku'];
+  return {
+    key: {
+      ...yoteiKeyOf(t, row), ruikeiDaisu: need(t, 'ruikei_daisu', row['ruikei_daisu'], parseRuikeiDaisu(int(t, row, 'ruikei_daisu'))),
+      batchNo: need(t, 'batch_no', row['batch_no'], parseBatchNo(int(t, row, 'batch_no'))),
+    },
+    ruikeiBatchNo: need(t, 'ruikei_batch_no', row['ruikei_batch_no'], parseRuikeiBatchNo(int(t, row, 'ruikei_batch_no'))),
+    keiryoJikoku: jikoku === null ? null : need(t, 'keiryo_jikoku', jikoku, parseJikoku(str(t, row, 'keiryo_jikoku'))),
+    neriRyo: decimal(t, row, 'neri_ryo'), version: int(t, row, 'version'),
+    shaBan: str(t, row, 'sha_ban'), genbaMei: str(t, row, 'genba_mei'),
+    haigoNo: need(t, 'haigo_no', row['haigo_no'], parseHaigoNo(str(t, row, 'haigo_no'))),
+  };
+}
+
+/**
+ * t_batch_meisai に今のビンの材料区分 (zairyo_kbn) を結合した行。表面水率があっても今のビンが骨材でなければ、
+ * 表面水率は捨てて sonota として読む。帳票はその値を使わない (設計書 3.4、03 R-T09)。
+ */
+export function toMeisaiRow(row: Row): MeisaiRow {
+  const t = 'batch_meisai';
+  const binNo = need(t, 'bin_no', row['bin_no'], parseBinNo(int(t, row, 'bin_no')));
+  const kbn = need(t, 'zairyo_kbn', row['zairyo_kbn'], parseZairyoKbn(int(t, row, 'zairyo_kbn')));
+  const settei = decimal(t, row, 'settei_chi');
+  const keiryo = decimal(t, row, 'keiryo_chi');
+  return isKotsuzai(kbn) ? { kind: 'kotsuzai', binNo, settei, keiryo, hyomensui: decimalOrNull(t, row, 'hyomensui_ritsu') } : { kind: 'sonota', binNo, settei, keiryo };
 }

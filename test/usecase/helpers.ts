@@ -7,10 +7,12 @@ import { parseBin, type BinInput } from '../../src/domain/rules/bin.ts';
 import { parseHaigo, parseTanni, type HaigoInput } from '../../src/domain/rules/haigo.ts';
 import { parseKeiyaku, type KeiyakuInput } from '../../src/domain/rules/keiyaku.ts';
 import type { TanniGyo } from '../../src/domain/haigo-hanei.ts';
+import { parseBatchKoshin, parseBatchShinki, type BatchInput, type BatchShinkiInput } from '../../src/domain/rules/dokaju.ts';
 import { parseJisseki, type JissekiInput } from '../../src/domain/rules/jisseki.ts';
 import { parseYoteiKoshin, parseYoteiShinki, type YoteiKoshinInput, type YoteiShinkiInput } from '../../src/domain/rules/yotei.ts';
 import { ensureSettei } from '../../src/usecase/settei.ts';
 import { listTanniBins, storedTanni } from '../../src/usecase/haigo.ts';
+import { meisaiBins } from '../../src/usecase/dokaju.ts';
 
 export function testDb(): Database.Database {
   const db = openDb(':memory:');
@@ -78,3 +80,19 @@ export const yoteiKoshin = (o: FormValues = {}): YoteiKoshinInput => unwrap(pars
 
 export const jissekiValues = (o: FormValues = {}): FormValues => ({ sha_ban: '1234', seizo_ryo: '3.75', hatsu_jikoku: '08:10', ...o });
 export const jisseki = (o: FormValues = {}): JissekiInput => unwrap(parseJisseki(jissekiValues(o)));
+
+/** セメント C1 (1 番、桁 0)、水 W1 (3 番、桁 1)、細骨材 S1〜S3 (4〜6 番、桁 0) */
+export function seedBatchBins(db: Database.Database): void {
+  db.prepare("INSERT INTO m_bin (bin_no, zairyo_kbn, zairyo_mei, keiryo_keta, shiyo, bin_kigo) VALUES (1, 1, 'セメント', 0, 1, 'C1'), (3, 3, '水', 1, 1, 'W1')").run();
+  seedSandBins(db);
+}
+
+/** 動荷重の入力欄の値。セメントと細骨材 S1 に値がある (S1 は表面水率つき) */
+export const batchValues = (o: FormValues = {}): FormValues => ({
+  batch_no: '1', ruikei_batch_no: '1', keiryo_jikoku: '08:30', neri_ryo: '2.00',
+  settei_1: '614', keiryo_1: '613', settei_4: '698', keiryo_4: '700', hyomensui_4: '2.6', ...o,
+});
+/** 新規のバッチの入力 (今の使用中のビンで読む) */
+export const batchShinki = (db: Database.Database, o: FormValues = {}): BatchShinkiInput => unwrap(parseBatchShinki(batchValues(o), meisaiBins(db, null), new Map()));
+/** 更新のバッチの入力 (バッチ数は読まない) */
+export const batchKoshin = (db: Database.Database, o: FormValues = {}): BatchInput => unwrap(parseBatchKoshin(batchValues(o), meisaiBins(db, null), new Map()));
