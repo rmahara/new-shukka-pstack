@@ -1,0 +1,20 @@
+node_modules/
+coverage/
+dist/
+
+# 環境変数・秘密情報
+.env
+.env.*
+!.env.example
+
+# 実データ(旧 DB の写しなど)は公開リポジトリに入れない
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# OS・エディタ
+.DS_Store
+Thumbs.db
+*.log
