@@ -13,7 +13,7 @@ const WORKER = path.resolve(import.meta.dirname, 'worker.ts');
 /** 2 つの子プロセスの起動に余裕を見て、この時間あとに同時に始める */
 const START_DELAY_MS = 1500;
 
-export type Scene = 'mixed' | 'same-combo' | 'same-yotei';
+export type Scene = 'mixed' | 'same-combo' | 'same-yotei' | 'batch-day' | 'batch-same';
 
 /** 契約 K01〜K20、配合 H01〜H10 のマスタを入れた DB のファイル (一時フォルダ) */
 export function makeDbFile(): { readonly file: string; readonly dir: string; readonly db: Database.Database } {
