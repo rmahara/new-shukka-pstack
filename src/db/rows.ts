@@ -85,6 +85,12 @@ export function toTanni(row: Row): { readonly binNo: BinNo; readonly values: Sto
   };
 }
 
+/** 出荷指示配合値 (t_yotei_shiji の 1 行)。行があるビンだけが指示を持つ (設計書 2.5) */
+export function toShiji(row: Row): { readonly binNo: BinNo; readonly shijiRyo: Dec } {
+  const t = 't_yotei_shiji';
+  return { binNo: need(t, 'bin_no', row['bin_no'], parseBinNo(int(t, row, 'bin_no'))), shijiRyo: decimal(t, row, 'shiji_ryo') };
+}
+
 export type SetteiRow = {
   readonly kaishaMei: string; readonly kojoMei: string; readonly hanteiKijun: HanteiKijun; readonly saKeta: SaKeta; readonly version: number;
 };

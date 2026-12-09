@@ -11,6 +11,7 @@ import type { BatchDetail } from '../../usecase/dokaju.ts';
 import { biForm, errorSummary, hiddenInput, staleBlock, textRow, type FormState } from './form.ts';
 import { html, type Html } from './html.ts';
 import { page } from './layout.ts';
+import { denpyoJokenUrl } from './report.ts';
 
 const BASE = '/shukka/dokaju';
 
@@ -92,6 +93,7 @@ function shinkiForm(bi: string, state: FormState, denpyo: JissekiRow, bins: read
   return html`${infoTable([
     ['伝票', `${formatDenpyo(denpyo.key)}（${denpyo.hatsuJikoku}）`], ['現場', `${denpyo.genbaMei}`], ['伝票の情報', `配合 ${denpyo.haigoNo}　製造量 ${toFixed(denpyo.seizoRyo, 2)} m³`],
   ])}
+<p><a href="${denpyoJokenUrl(denpyo.key)}">この伝票の印字記録</a></p>
 <form method="post" action="${BASE}" class="form" data-guard>
   ${hiddenInput('shukka_bi', bi)}${hiddenInput('denpyo', formatDenpyo(denpyo.key))}
   ${ruikeiRow(state)}
@@ -106,6 +108,7 @@ function koshinForm(state: FormState, row: BatchDetail, bins: readonly TanniBin[
   return html`${infoTable([
     ['伝票', formatDenpyo(row.key)], ['バッチ数', String(row.key.batchNo)], ['現場', row.genbaMei], ['配合', row.haigoNo], ['車番', row.shaBan],
   ])}
+<p><a href="${denpyoJokenUrl(row.key)}">この伝票の印字記録</a></p>
 <form method="post" action="${koshinAction(row.key)}" class="form" data-guard>
   ${state.version === null ? '' : hiddenInput('version', state.version)}
   ${ruikeiRow(state)}

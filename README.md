@@ -77,3 +77,30 @@ LEGACY_SHUKKA_DB=../legacy-shukka/publish/shukka.db npm run test:real-sample
 - 明細に出るビンは、使用中のビンと、そのバッチに登録済みのビン。表面水率の欄は骨材(細骨材・粗骨材)のビンだけにあり、それ以外のビンで送られたら入力の誤りになる。
 
 当日累計バッチ数・バッチ数の並行実行テストは `test/concurrency/dokaju.test.ts` にある(別プロセス 2 つが、重なりで止められたら目安を読み直して入れ直す。`npm test` に含まれる)。
+
+## 帳票の出力(単位量計量印字記録と納入書)
+
+メニューの「単位量計量印字記録」、動荷重の画面の「この伝票の印字記録」、出荷実績の一覧の「納入書」から開く。権限は管理者・一般とも同じ(設計書 7.2)。帳票は保存せず、出力のたびに今のマスタと実績から作り直す(`03 §4.2`)。
+
+| 画面 | URL |
+|---|---|
+| 出力条件 (G31) | `/report/tanniryo`(動荷重の画面のリンクは `?bi_from=…&bi_to=…&no_from=001-01-02&no_to=001-01-02`) |
+| プレビュー (G32) | `/report/tanniryo/preview?<条件>`(PDF を iframe で埋め込む。帳票に出さないビンの警告は PDF の上に一覧で出す) |
+| PDF | `/report/tanniryo.pdf?<条件>`(A4 縦。条件に合う伝票を 出荷日・出荷No・枝番・累計台数の順に) |
+| 納入書 (G33) | `/shukka/jisseki/2026-12-01/001-01-02/nonyusho`(出荷日と 出荷No-枝番-伝票No) |
+| 納入書の PDF | 上の URL の末尾に `.pdf`(A5 横)。`?save=1` で保存(`納入書_{出荷日}_{出荷No-枝番}_{伝票No}.pdf`) |
+
+- 合否判定基準と差の小数桁は条件の画面の値を、その出力にだけ使う。設定(`m_settei`)には保存しない。初期値は設定の値。出荷日の初期値は実績がある最新の日〜同じ日。
+- PDF は pdfkit でサーバーが作る。紙面の組み立て(座標、改ページ、縮小、71 行の規則、順算・判定・逆算の 3 ブロック)は `src/pdf/*-layout.ts` の純粋な関数で、描画(`draw.ts`、`render.ts`)と分けてテストする。
+- フォントは同梱の IPAゴシック(`assets/fonts/ipag.ttf`)。出どころ、版、ライセンス、SHA-256 は `NOTICE` に書いた。フォントを差し替えると `test/pdf/font.test.ts` が落ちる。
+- PDF の応答には、`object-src 'none'` を付けない CSP を返す(付けるとブラウザの PDF 表示が iframe の中で止まることがある。`src/web/app.ts`)。HTML の画面は付けたまま。
+
+実データに近い確認のしかた(生成物はリポジトリに入れない)。
+
+```
+npm run migrate -- <旧 DB のファイル> <作業用の新 DB のファイル>
+SHUKKA_USER_PASSWORD=<12 文字以上> npm run add-user -- <新 DB のファイル> <ログイン ID> kanri <氏名>
+npm start -- <新 DB のファイル>
+```
+
+ログインして `/report/tanniryo.pdf?bi_from=2026-12-01&bi_to=2026-12-01&no_from=001-01-01&no_to=001-01-01&kijun_inji=on&hantei_kijun_1=1&hantei_kijun_2=2&hantei_kijun_3=1&hantei_kijun_4=3&hantei_kijun_5=3&hantei_kijun_6=3&sa_keta=0` と `/shukka/jisseki/2026-12-01/001-01-01/nonyusho.pdf` を取り、`pdftoppm -r 110 -png` などで画像にして目で確かめる。

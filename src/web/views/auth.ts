@@ -29,6 +29,7 @@ export function menuPage(user: SessionUser, flash: string | null): Html {
 <ul class="menu">
   <li><a href="/shukka/yotei">出荷予定</a></li>
   <li><a href="/shukka/jisseki">出荷実績</a></li>
+  <li><a href="/report/tanniryo">単位量計量印字記録</a></li>
   <li><a href="/master/keiyaku">契約マスタ</a></li>
   <li><a href="/master/haigo">配合情報</a></li>
   <li><a href="/master/bin">計量ビンマスタ</a></li>

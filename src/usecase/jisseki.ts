@@ -24,6 +24,18 @@ export function listJisseki(db: Database.Database, bi: ShukkaBi): readonly Jisse
   return (db.prepare(`${SELECT_JISSEKI} WHERE j.shukka_bi = ? ORDER BY j.hatsu_jikoku, j.shukka_no, j.edaban, j.ruikei_daisu`).all(bi) as Row[]).map(toJissekiRow);
 }
 
+/** 出荷日の範囲 (両端を含む) の伝票。出荷日・出荷No・枝番・累計台数の順 (03 §1.3)。帳票の対象の抽出に使う */
+export function listJissekiRange(db: Database.Database, from: ShukkaBi, to: ShukkaBi): readonly JissekiRow[] {
+  const sql = `${SELECT_JISSEKI} WHERE j.shukka_bi BETWEEN ? AND ? ORDER BY j.shukka_bi, j.shukka_no, j.edaban, j.ruikei_daisu`;
+  return (db.prepare(sql).all(from, to) as Row[]).map(toJissekiRow);
+}
+
+/** 同じ予定 (出荷日・出荷No・枝番) の全伝票。累計台数の順。納入書の累計に使う */
+export function listJissekiOfYotei(db: Database.Database, key: YoteiKey): readonly JissekiRow[] {
+  const sql = `${SELECT_JISSEKI} WHERE j.shukka_bi = ? AND j.shukka_no = ? AND j.edaban = ? ORDER BY j.ruikei_daisu`;
+  return (db.prepare(sql).all(key.shukkaBi, key.shukkaNo, key.edaban) as Row[]).map(toJissekiRow);
+}
+
 const DENPYO_WHERE = 'shukka_bi = ? AND shukka_no = ? AND edaban = ? AND ruikei_daisu = ?';
 const denpyoParams = (key: DenpyoKey): readonly [string, number, number, number] => [key.shukkaBi, key.shukkaNo, key.edaban, key.ruikeiDaisu];
 

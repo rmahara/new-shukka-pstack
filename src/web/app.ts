@@ -12,6 +12,8 @@ import { dokajuRoutes } from './routes/dokaju.ts';
 import { haigoRoutes } from './routes/haigo.ts';
 import { jissekiRoutes } from './routes/jisseki.ts';
 import { keiyakuRoutes } from './routes/keiyaku.ts';
+import { nonyushoRoutes } from './routes/nonyusho.ts';
+import { reportRoutes } from './routes/report.ts';
 import { publicAuthRoutes, securedAuthRoutes } from './routes/auth.ts';
 import { setteiRoutes } from './routes/settei.ts';
 import { yoteiRoutes } from './routes/yotei.ts';
@@ -30,15 +32,16 @@ export function createApp(options: AppOptions): Hono<Env> {
   const js = asset('app.js');
   const css = asset('app.css');
 
-  app.use(
-    '*',
-    secureHeaders({
-      contentSecurityPolicy: {
-        defaultSrc: ["'self'"], scriptSrc: ["'self'"], styleSrc: ["'self'"], imgSrc: ["'self'"], objectSrc: ["'none'"],
-        baseUri: ["'self'"], formAction: ["'self'"], frameAncestors: ["'self'"],
-      },
-    }),
-  );
+  const secure = secureHeaders({
+    contentSecurityPolicy: {
+      defaultSrc: ["'self'"], scriptSrc: ["'self'"], styleSrc: ["'self'"], imgSrc: ["'self'"], objectSrc: ["'none'"],
+      baseUri: ["'self'"], formAction: ["'self'"], frameAncestors: ["'self'"],
+    },
+  });
+  // PDF の応答は object-src 'none' を付けない。付けると、ブラウザの PDF 表示 (プラグイン) が iframe の中で止まることがある。
+  // PDF は静的なバイト列で、スクリプトを動かさない。同じ出どころの iframe にだけ入れる (X-Frame-Options は SAMEORIGIN のまま)。
+  const securePdf = secureHeaders({ contentSecurityPolicy: { frameAncestors: ["'self'"] } });
+  app.use('*', (c, next) => (new URL(c.req.url).pathname.endsWith('.pdf') ? securePdf(c, next) : secure(c, next)));
   // 状態を変える操作 (POST) は、同じ出どころ (Origin、Sec-Fetch-Site) からのものだけを受ける (CSRF 対策)
   app.use('*', csrf());
   app.use('*', bodyLimit({ maxSize: BODY_LIMIT_BYTES, onError: (c) => c.text('Payload Too Large', 413) }));
@@ -62,6 +65,8 @@ export function createApp(options: AppOptions): Hono<Env> {
   secured.route('/shukka/yotei', yoteiRoutes(deps));
   secured.route('/shukka/jisseki', jissekiRoutes(deps));
   secured.route('/shukka/dokaju', dokajuRoutes(deps));
+  secured.route('/shukka/jisseki', nonyushoRoutes(deps));
+  secured.route('/report', reportRoutes(deps));
   app.route('/', secured);
 
   app.notFound((c) => c.html(messagePage('ページがありません', '指定されたページはありません。', null), 404));

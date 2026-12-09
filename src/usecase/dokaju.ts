@@ -49,6 +49,15 @@ export function findBatch(db: Database.Database, key: BatchKey): BatchDetail | n
   return { ...toBatchRow(head), meisai: meisai.map(toMeisaiRow) };
 }
 
+/** 1 伝票のバッチ全部 (明細つき)。バッチ数の順。帳票の計算の入力に使う */
+export function listBatchOfDenpyo(db: Database.Database, key: DenpyoKey): readonly BatchDetail[] {
+  const rows = db.prepare(`${SELECT_BATCH} WHERE b.shukka_bi = ? AND b.shukka_no = ? AND b.edaban = ? AND b.ruikei_daisu = ? ORDER BY b.batch_no`).all(...denpyoParams(key)) as Row[];
+  return rows.flatMap((row) => {
+    const detail = findBatch(db, toBatchRow(row).key);
+    return detail === null ? [] : [detail];
+  });
+}
+
 /**
  * 明細に出すビン (01 R-D09)。使用中のビンと、そのバッチに登録済みのビン (使用をやめたビンも) を、ビン番号順に。
  * 新規 (key が null) は使用中のビンだけ。
