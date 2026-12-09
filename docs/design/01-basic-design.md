@@ -152,7 +152,7 @@ new-shukka-pstack/
 `src/db/schema.sql` に置く内容。次の 4 つは記法で、`schema.sql` には式を書き下す。
 
 - `DEC(c)` は `c GLOB '[0-9]*' AND c NOT GLOB '*[^0-9.]*' AND c NOT GLOB '*.' AND c NOT GLOB '*.*.*'`（`^[0-9]+(\.[0-9]+)?$` と同じ）
-- `YMD(c)` は `c GLOB '20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND date(c) = c`（年 2000〜2099。`01 R-C03`）
+- `YMD(c)` は `c GLOB '20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND date(c) IS c`（`date()` は不正な日付で NULL を返し、CHECK は NULL を通すため `= c` ではなく `IS c`。P0 で '2026-13-01' などが通る穴として判明）（年 2000〜2099。`01 R-C03`）
 - `HM(c)` は `c GLOB '[0-2][0-9]:[0-5][0-9]' AND c <= '23:59'`（`01 R-C03`）
 - `CODE(c, n)` は `c = upper(c) AND length(c) BETWEEN 1 AND n AND c NOT GLOB '*[^0-9A-Z-]*'`（`02 K-3`）
 
