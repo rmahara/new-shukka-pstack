@@ -15,7 +15,8 @@
     "init-db": "node tools/init-db.ts",
     "add-user": "node tools/add-user.ts",
     "start": "node src/web/server.ts",
-    "test:real-sample": "vitest run test/migrate/real-sample.test.ts"
+    "test:real-sample": "vitest run test/migrate/real-sample.test.ts",
+    "test:e2e": "node test/e2e/real-server.ts"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.11",

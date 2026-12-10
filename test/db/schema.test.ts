@@ -174,3 +174,33 @@ describe('CHECK 制約 (P0 完了条件 3)', () => {
     });
   });
 });
+
+describe('一意制約 (設計書 8 章 No.10。旧は当日の累計が DB で一意でなかった)', () => {
+  beforeEach(() => {
+    applySchema(db);
+    db.prepare("INSERT INTO m_keiyaku (keiyaku_cd, sekosha_mei, genba_mei) VALUES ('K001', '施工者', '現場')").run();
+    db.prepare("INSERT INTO m_haigo (haigo_no, yobikata, yoseki_warimashi) VALUES ('A00001', '普通', '1.015')").run();
+    db.prepare("INSERT INTO m_bin (bin_no, zairyo_kbn, zairyo_mei, keiryo_keta, bin_kigo) VALUES (8, 1, 'セメント', 0, 'C1')").run();
+    db.prepare("INSERT INTO t_shukka (shukka_bi, shukka_no, keiyaku_cd) VALUES ('2026-12-01', 1, 'K001')").run();
+    db.prepare("INSERT INTO t_yotei (shukka_bi, shukka_no, edaban, haigo_no, yotei_suryo, kaishi_jikoku) VALUES ('2026-12-01', 1, 1, 'A00001', '10', '08:00')").run();
+    const jisseki = db.prepare("INSERT INTO t_jisseki (shukka_bi, shukka_no, edaban, ruikei_daisu, tojitsu_ruikei_daisu, sha_ban, seizo_ryo, hatsu_jikoku) VALUES ('2026-12-01', 1, 1, ?, ?, '1', '2', '08:10')");
+    jisseki.run(1, 1);
+    db.prepare("INSERT INTO t_batch (shukka_bi, shukka_no, edaban, ruikei_daisu, batch_no, ruikei_batch_no, keiryo_jikoku, neri_ryo) VALUES ('2026-12-01', 1, 1, 1, 1, 1, '08:30', '2')").run();
+  });
+
+  it('同じ出荷日に、同じ当日伝票累計台数の伝票は入らない', () => {
+    const insert = (ruikei: number, tojitsu: number) =>
+      db.prepare("INSERT INTO t_jisseki (shukka_bi, shukka_no, edaban, ruikei_daisu, tojitsu_ruikei_daisu, sha_ban, seizo_ryo, hatsu_jikoku) VALUES ('2026-12-01', 1, 1, ?, ?, '1', '2', '08:10')").run(ruikei, tojitsu);
+
+    expect(() => insert(2, 1)).toThrow('UNIQUE constraint failed');
+    expect(() => insert(2, 2)).not.toThrow();
+  });
+
+  it('同じ出荷日に、同じ当日累計バッチ数のバッチは入らない', () => {
+    const insert = (batchNo: number, ruikeiBatch: number) =>
+      db.prepare("INSERT INTO t_batch (shukka_bi, shukka_no, edaban, ruikei_daisu, batch_no, ruikei_batch_no, keiryo_jikoku, neri_ryo) VALUES ('2026-12-01', 1, 1, 1, ?, ?, '08:40', '2')").run(batchNo, ruikeiBatch);
+
+    expect(() => insert(2, 1)).toThrow('UNIQUE constraint failed');
+    expect(() => insert(2, 2)).not.toThrow();
+  });
+});
