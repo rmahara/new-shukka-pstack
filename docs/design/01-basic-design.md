@@ -5,6 +5,26 @@
 - 対象: 旧 `legacy-shukka`（C# WinForms ＋ SQLite）を Web システムに作り直す最初の版
 - 入力: `docs/legacy-analysis/` の 3 文書。旧ソース `legacy-shukka/src/LegacyShukka` は根拠の確認だけに使った
 
+## 実装後の更新(P8、2026-12-10)
+
+本文は設計時のままにしてある。実装(P0〜P8)で、本文と変わったところは次のとおり。表の「本文」は、直していない本文の節。
+
+| 本文 | 実装 |
+|---|---|
+| 2.3 `YMD` の CHECK | `date(c) IS c`(`= c` では、不正な日付で `date()` が NULL になり CHECK を通る)。本文 2.3 には書き込み済み |
+| 2.1 小数は「入力した文字のまま保存」 | 移行した値は旧の文字のまま(末尾の 0 も残す)。画面から登録・更新した値は `toText`(`Decimal#toFixed()`)で保存するので、末尾の 0 が落ちる(`2.10` は `2.1`)。値は同じで、SQL では小数を比べない(2.1)。画面と帳票は桁を決めて出し直す(`hyojiSuchi`、`toFixed`) |
+| 1.2 `hono/jsx` でサーバー側の HTML を書く | `hono/html` のタグ付きテンプレート(`src/web/views/html.ts`)。埋め込んだ値は自動でエスケープされ、`raw()` はリポジトリの定数の断片だけに使う |
+| 6.1、7.2 G14 設定は管理者だけ(一般は ×) | 一般も開いて見られる(保存は管理者だけ。一般の保存は 403)。利用者の決定。G13 ビンは本文のとおり(一般は見るだけ) |
+| 6.1 納入書の URL `/shukka/jisseki/{伝票}/nonyusho` | `/shukka/jisseki/{出荷日}/{出荷No-枝番-伝票No}/nonyusho`(PDF は末尾に `.pdf`、保存は `?save=1`)。伝票は出荷日とあわせて 1 つに決まるため |
+| 5 章 計算の前提(製造量・容積割増・練量は 0 より大きい) | 製造量・容積割増・練量のどれかが 0 の伝票は、印字記録の画面と PDF で、その伝票を示して止める(409)。割り算が成り立たないため。DB には 0 も入れられる。納入書は止めない |
+| 5.4 バッチ 5 つで 0.8 倍 | 0.8 は縮小の下限。必要な縮みが 0.8 より小さければ 0.8 で止め、入らない分はブロックの切れ目で次のページへ送る(`TATE_BAIRITSU_MIN`) |
+| 4.2 当日累計バッチ数の重なり | 入力の誤り(422)として、次の番号を示して止める。`kyogo`(409)ではない。`BEGIN IMMEDIATE` の中で調べ、一意制約が最後の守り |
+| 6.5 PDF の応答(セキュリティのヘッダー) | `object-src 'none'` を付けない(付けると、ブラウザーの PDF 表示が iframe の中で止まることがある)。HTML の画面は付けたまま |
+| 1.4 `pdf/*-draw.ts`、`pdf/fonts/` | `pdf/draw.ts`、`render.ts`、`ops.ts`、`*-layout.ts`。フォントは `assets/fonts/ipag.ttf`(出どころと SHA-256 は `NOTICE`) |
+| 1.4 `test/integration/`、`test/e2e/`(Playwright) | HTTP の結合テストは `test/web/` と `test/usecase/`。通しの確認(P8)は Playwright を入れず、HTTP だけで通す `test/e2e/`(`npm run check` の中と `npm run test:e2e`)。ブラウザーの画面の動きは確かめていない |
+| 9 章 P8 の 2 つ目(本番の旧 DB の写しでの予行) | 未実施。サンプル DB(`legacy-shukka/publish/shukka.db`)での移行と通しの確認だけ済み。10 章 No.11 のまま |
+| (新規) | `.npmrc` に `ignore-scripts=true`。`better-sqlite3` は組み込み済みバイナリを同梱しているのに、`npm ci` が `binding.gyp` を見て作り直そうとし、C++ のビルド環境がない PC で失敗するため |
+
 ## 0. この文書の読み方
 
 ### 0.1 根拠の書き方

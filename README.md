@@ -5,8 +5,13 @@ pstack(`michael-denyer/pstack-claude`)を使って進める。
 
 ## 開発環境
 
-- Claude Code 2.1.292 以上
-- このフォルダを開くと、`.claude/settings.json` の設定により pstack プラグインの導入が促される
+- Node.js 24 以上(TypeScript をそのまま実行する)
+- 最初に 1 回、依存のパッケージを入れる: `npm ci`。C++ のビルド環境は要らない(`better-sqlite3` は同梱の組み込み済みバイナリを使う。`.npmrc` の `ignore-scripts=true` で、npm が作り直そうとするのを止めている)
+- 確認のコマンド
+  - `npm run check`: 型検査、lint、テスト(通常の確認。一時フォルダだけを使う)
+  - `npm run test:e2e`: 通しの確認を、実サーバーに対して走らせる(下の「通しの確認」)
+  - `npm run test:real-sample`: 実サンプル DB の移行の突き合わせ(下の「旧 DB の移行」)
+- Claude Code 2.1.292 以上。このフォルダを開くと、`.claude/settings.json` の設定により pstack プラグインの導入が促される
 
 ## 旧 DB の移行
 
@@ -16,7 +21,7 @@ pstack(`michael-denyer/pstack-claude`)を使って進める。
 npm run migrate -- <旧 DB のファイル> <作る新 DB のファイル>
 ```
 
-事前検査で問題が見つかると、新 DB を作らずに一覧を出して終了コード 1 で止まる。実サンプル DB に対する突き合わせ(件数、全行の全列、外部キー、integrity_check、P2 の照合)は、パスを環境変数で渡したときだけ走る。
+事前検査で問題が見つかると、新 DB を作らずに一覧を出して終了コード 1 で止まる。新 DB のファイルがすでにあるときは、メッセージを出して終了コード 2 で止まる(作り直すときは、そのファイルを先に消す)。実サンプル DB に対する突き合わせ(件数、全行の全列、外部キー、integrity_check、P2 の照合)は、パスを環境変数で渡したときだけ走る。
 
 ```
 LEGACY_SHUKKA_DB=../legacy-shukka/publish/shukka.db npm run test:real-sample
@@ -48,6 +53,31 @@ LEGACY_SHUKKA_DB=../legacy-shukka/publish/shukka.db npm run test:real-sample
    | `SHUKKA_COOKIE_SECURE` | `1` でクッキーに Secure を付ける。HTTPS で配るときに付ける |
 
 ログインに 5 回失敗すると、その ID は 15 分入れない。セッションは 12 時間。パスワードを忘れたときの再設定の画面はない(`add-user` は同じ ID を上書きしない)。
+
+## 画面の一覧と権限
+
+メニュー(`/`)からすべての画面に入れる。権限は管理者(`kanri`)と一般(`ippan`)の 2 種類で、サーバーが確かめる(画面のボタンを隠すのは補助)。
+
+| 画面 | URL | 管理者 | 一般 |
+|---|---|---|---|
+| ログイン | `/login` | ○ | ○ |
+| 契約マスタ | `/master/keiyaku` | 編集 | 編集 |
+| 配合情報 | `/master/haigo` | 編集 | 編集(設計書 10 章 No.3 で要確認) |
+| 計量ビンマスタ | `/master/bin` | 編集 | 見るだけ(更新・削除・登録は 403) |
+| 設定(会社名・工場名・合否判定基準・差の桁) | `/admin/settei` | 編集 | 見るだけ(保存は 403。設計書 7.2 は「×」だったが、閲覧は許す決定にした) |
+| 出荷予定・出荷実績・動荷重 | `/shukka/yotei` `/shukka/jisseki` `/shukka/dokaju` | ○ | ○ |
+| 単位量計量印字記録・納入書 | `/report/tanniryo` ほか | ○ | ○ |
+
+更新と削除は、画面を開いたときの `version` が合うときだけ通る(合わなければ 409)。親の行は、子の行があるうちは消せない(契約・配合・ビンは予定・実績・動荷重・配合表単位量に使われていると、予定は実績があると、実績は動荷重のバッチがあると 409)。番号は消しても振り直さない(欠番が残る)。
+
+## 通しの確認(E2E)
+
+ログイン → マスタ(契約・配合・ビン) → 出荷予定 → 出荷実績 → 動荷重 → 単位量計量印字記録の PDF と納入書の PDF → 削除の連動 → 権限 → ログアウトを、HTTP だけで 1 本の流れとして通す(`test/e2e/scenario.ts`)。ブラウザーは使わない(Playwright は入れていない)。
+
+- `npm run check` の中(`test/e2e/scenario.test.ts`): 小さな架空の旧 DB を移行した DB で、`app.request()` から通す。`LEGACY_SHUKKA_DB=<旧 DB>` を付けると、実サンプル DB の写しでも通す。
+- `npm run test:e2e`: この README の手順(移行 → `add-user` → 起動)をコマンドで走らせ、起動した実サーバーへ `fetch` で通す。`LEGACY_SHUKKA_DB=<旧 DB>` を付けると実サンプル DB の写しで走る。
+
+どちらも DB は一時フォルダに作り、終わると消す。旧 DB は読むだけ。
 
 ## 出荷予定と出荷実績の画面
 
@@ -104,3 +134,13 @@ npm start -- <新 DB のファイル>
 ```
 
 ログインして `/report/tanniryo.pdf?bi_from=2026-12-01&bi_to=2026-12-01&no_from=001-01-01&no_to=001-01-01&kijun_inji=on&hantei_kijun_1=1&hantei_kijun_2=2&hantei_kijun_3=1&hantei_kijun_4=3&hantei_kijun_5=3&hantei_kijun_6=3&sa_keta=0` と `/shukka/jisseki/2026-12-01/001-01-01/nonyusho.pdf` を取り、`pdftoppm -r 110 -png` などで画像にして目で確かめる。
+
+## 既知の制限
+
+- 利用者を足す・パスワードを変える・無効にする画面はない。足すのは `add-user` だけで、変更は DB を直接直す。
+- 出荷指示配合値(`t_yotei_shiji`)を入れる画面はない(旧と同じ。設計書 0.2 の 2)。移行した行だけが印字記録に使われる。
+- ブラウザーでの動き(未保存の入力の警告、PDF の iframe 表示、タブの順)は、自動テストでは確かめていない。HTML の中身までを確かめている。
+- ログインの失敗の回数は ID ごと(5 回で 15 分)。接続元ごとの制限はない。他人がわざと失敗を重ねると、その ID を 15 分止められる。社内 LAN の外には出さない前提。
+- HTTPS はこのプロセスでは扱わない。LAN の外や共有の回線に出すときは、リバースプロキシーで HTTPS にし、`SHUKKA_COOKIE_SECURE=1` を付ける。
+- 旧システムで印刷した紙との重ね合わせ、本番の旧 DB の写しでの移行の予行は未実施(設計書 10 章 No.11)。
+- 設計書と実装の差は、設計書の冒頭の「実装後の更新」にまとめた。
