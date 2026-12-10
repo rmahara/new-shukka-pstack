@@ -11,6 +11,7 @@ import type { BatchDetail } from '../../usecase/dokaju.ts';
 import { biForm, errorSummary, hiddenInput, staleBlock, textRow, type FormState } from './form.ts';
 import { html, type Html } from './html.ts';
 import { page } from './layout.ts';
+import { emptyRow, tableWrap } from './table.ts';
 import { denpyoJokenUrl } from './report.ts';
 
 const BASE = '/shukka/dokaju';
@@ -37,12 +38,12 @@ type View = {
 };
 
 function listTable(rows: readonly BatchRow[], selected: BatchKey | null): Html {
-  return html`<table>
-  <thead><tr><th>計量時刻</th><th>当日累計</th><th>出荷No</th><th>伝票No</th><th>バッチ数</th><th>車番</th><th>現場名</th><th>配合</th><th>練量</th></tr></thead>
-  <tbody>${rows.map((r) => html`<tr class="${selected !== null && formatBatch(selected) === formatBatch(r.key) ? 'selected' : ''}">
-    <td><a href="${batchUrl(r.key)}">${r.keiryoJikoku ?? '（未入力）'}</a></td><td class="num">${r.ruikeiBatchNo}</td><td>${formatYotei(r.key)}</td><td>${r.key.ruikeiDaisu}</td>
+  return tableWrap(html`<table>
+  <thead><tr><th>計量時刻</th><th class="num">当日累計</th><th>出荷No</th><th>伝票No</th><th>バッチ数</th><th>車番</th><th>現場名</th><th>配合</th><th class="num">練量</th></tr></thead>
+  <tbody>${rows.length === 0 ? emptyRow(9, 'この出荷日の動荷重は、まだ登録されていません。') : rows.map((r) => html`<tr class="${selected !== null && formatBatch(selected) === formatBatch(r.key) ? 'selected' : ''}">
+    <td><a href="${batchUrl(r.key)}">${r.keiryoJikoku ?? '（未入力）'}</a></td><td class="num">${r.ruikeiBatchNo}</td><td class="nw">${formatYotei(r.key)}</td><td>${r.key.ruikeiDaisu}</td>
     <td>${r.key.batchNo}</td><td>${r.shaBan}</td><td>${r.genbaMei}</td><td>${r.haigoNo}</td><td class="num">${toFixed(r.neriRyo, 2)}</td></tr>`)}</tbody>
-</table>`;
+</table>`);
 }
 
 const denpyoLabel = (d: JissekiRow): string => `${formatYotei(d.key)}　伝票No ${d.key.ruikeiDaisu}　${d.hatsuJikoku}　${d.genbaMei}`;
@@ -72,12 +73,12 @@ function meisaiTable(bins: readonly TanniBin[], state: FormState): Html {
   };
   const chiLength = (bin: TanniBin): number => DOKAJU_MAX.chiSeisu + (bin.keta > 0 ? bin.keta + 1 : 0) + 5; // 登録済みの桁の多い値も入るように余裕を見る
   const hyomensuiLength = DOKAJU_MAX.hyomensuiSeisu + DOKAJU_MAX.hyomensuiShosu + 3;
-  return html`<table class="meisai">
-  <thead><tr><th>ビン</th><th>記号</th><th>材料名</th><th>設定値</th><th>計量値</th><th>表面水率(%)</th></tr></thead>
-  <tbody>${bins.map((bin) => html`<tr><td>${bin.binNo}</td><td>${bin.kigo}</td><td>${bin.zairyoMei}</td>
+  return html`${tableWrap(html`<table class="meisai">
+  <thead><tr><th class="num">ビン</th><th>記号</th><th>材料名</th><th class="num">設定値</th><th class="num">計量値</th><th class="num">表面水率(%)</th></tr></thead>
+  <tbody>${bins.map((bin) => html`<tr><td class="num">${bin.binNo}</td><td>${bin.kigo}</td><td>${bin.zairyoMei}</td>
     <td>${cell(MEISAI_FIELD.settei(bin.binNo), chiLength(bin))}</td><td>${cell(MEISAI_FIELD.keiryo(bin.binNo), chiLength(bin))}</td>
     <td>${isKotsuzai(bin.kbn) ? cell(MEISAI_FIELD.hyomensui(bin.binNo), hyomensuiLength) : ''}</td></tr>`)}</tbody>
-</table>
+</table>`)}
 <p class="hint">表面水率は骨材だけです。設定値と計量値を空欄にしたビンは登録しません。</p>`;
 }
 

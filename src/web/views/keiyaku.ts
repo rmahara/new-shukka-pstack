@@ -4,6 +4,7 @@ import type { SessionUser } from '../../usecase/auth.ts';
 import { checkRow, errorSummary, hiddenInput, staleBlock, textRow, type FormState } from './form.ts';
 import { html, type Html } from './html.ts';
 import { page } from './layout.ts';
+import { emptyRow, tableWrap, yukoBadge } from './table.ts';
 
 /** 契約を直す URL。コードは大文字の英数字とハイフンだけだが、URL に入れるので符号化する */
 export const keiyakuUrl = (cd: string): string => `/master/keiyaku/${encodeURIComponent(cd)}`;
@@ -15,11 +16,11 @@ const LABELS = [
 type View = { readonly user: SessionUser; readonly flash: string | null; readonly rows: readonly KeiyakuRow[]; readonly state: FormState; readonly selected: string | null };
 
 function listTable(rows: readonly KeiyakuRow[], selected: string | null): Html {
-  return html`<table>
+  return tableWrap(html`<table>
   <thead><tr><th>契約コード</th><th>施工者名</th><th>現場名</th><th>電話</th><th>有効</th></tr></thead>
-  <tbody>${rows.map((r) => html`<tr class="${r.keiyakuCd === selected ? 'selected' : ''}">
-    <td><a href="/master/keiyaku?cd=${encodeURIComponent(r.keiyakuCd)}">${r.keiyakuCd}</a></td><td>${r.sekoshaMei}</td><td>${r.genbaMei}</td><td>${r.tel}</td><td>${r.yuko ? '有効' : '無効'}</td></tr>`)}</tbody>
-</table>`;
+  <tbody>${rows.length === 0 ? emptyRow(5, '契約がまだ登録されていません。') : rows.map((r) => html`<tr class="${r.keiyakuCd === selected ? 'selected' : ''}">
+    <td><a href="/master/keiyaku?cd=${encodeURIComponent(r.keiyakuCd)}">${r.keiyakuCd}</a></td><td>${r.sekoshaMei}</td><td>${r.genbaMei}</td><td class="nw">${r.tel}</td><td>${yukoBadge(r.yuko)}</td></tr>`)}</tbody>
+</table>`);
 }
 
 export function keiyakuPage({ user, flash, rows, state, selected }: View): Html {

@@ -8,6 +8,7 @@ import type { SessionUser } from '../../usecase/auth.ts';
 import { checkRow, errorSummary, hiddenInput, staleBlock, textRow, type FormState } from './form.ts';
 import { html, type Html } from './html.ts';
 import { page } from './layout.ts';
+import { emptyRow, tableWrap, yukoBadge } from './table.ts';
 
 export const haigoUrl = (no: string): string => `/master/haigo/${encodeURIComponent(no)}`;
 
@@ -28,11 +29,11 @@ type View = {
 };
 
 function listTable(rows: readonly HaigoRow[], selected: string | null): Html {
-  return html`<table>
-  <thead><tr><th>配合番号</th><th>呼び方</th><th>スランプ</th><th>容積割増</th><th>有効</th></tr></thead>
-  <tbody>${rows.map((r) => html`<tr class="${r.haigoNo === selected ? 'selected' : ''}">
-    <td><a href="/master/haigo?no=${encodeURIComponent(r.haigoNo)}">${r.haigoNo}</a></td><td>${r.yobikata}</td><td>${r.slump ?? ''}</td><td>${r.yosekiWarimashi.toString()}</td><td>${r.yuko ? '有効' : '無効'}</td></tr>`)}</tbody>
-</table>`;
+  return tableWrap(html`<table>
+  <thead><tr><th>配合番号</th><th>呼び方</th><th class="num">スランプ</th><th class="num">容積割増</th><th>有効</th></tr></thead>
+  <tbody>${rows.length === 0 ? emptyRow(5, '配合がまだ登録されていません。') : rows.map((r) => html`<tr class="${r.haigoNo === selected ? 'selected' : ''}">
+    <td><a href="/master/haigo?no=${encodeURIComponent(r.haigoNo)}">${r.haigoNo}</a></td><td>${r.yobikata}</td><td class="num">${r.slump ?? ''}</td><td class="num">${r.yosekiWarimashi.toString()}</td><td>${yukoBadge(r.yuko)}</td></tr>`)}</tbody>
+</table>`);
 }
 
 /** 配合表の列の名前 (02 H-17)。配合表単位量があるビンを、区分の中でビン番号順に①②③へ詰める。帳票と同じ詰め方 */
@@ -54,13 +55,13 @@ function tanniTable(bins: readonly TanniBin[], state: FormState): Html {
     const invalid = errors.some((e) => e.field === name);
     return html`<input type="text" class="num" name="${name}" value="${state.values[name] ?? ''}" maxlength="12" inputmode="decimal" aria-invalid="${invalid ? 'true' : 'false'}" autocomplete="off">${errors.filter((e) => e.field === name).map((e) => html`<span class="field-error" role="alert">${e.message}</span>`)}`;
   };
-  return html`<table>
-  <thead><tr><th>ビン</th><th>記号</th><th>材料区分</th><th>材料名</th><th>比率（%）</th><th>単位量</th><th>配合表の列</th><th>配合表単位量</th></tr></thead>
+  return tableWrap(html`<table class="tanni">
+  <thead><tr><th class="num">ビン</th><th>記号</th><th>材料区分</th><th>材料名</th><th class="num">比率（%）</th><th class="num">単位量</th><th>配合表の列</th><th class="num">配合表単位量</th></tr></thead>
   <tbody>${bins.map((b) => html`<tr>
-    <td>${b.binNo}</td><td>${b.kigo}</td><td>${ZAIRYO_KBN[b.kbn].mei}</td><td>${b.zairyoMei}</td>
+    <td class="num">${b.binNo}</td><td>${b.kigo}</td><td>${ZAIRYO_KBN[b.kbn].mei}</td><td>${b.zairyoMei}</td>
     <td>${cell(TANNI_FIELD.hiritsu(b.binNo))}</td><td>${cell(TANNI_FIELD.haigoRyo(b.binNo))}</td><td>${mei.get(b.binNo) ?? ''}</td>
     <td><input type="text" class="num" name="${TANNI_FIELD.tanniRyo(b.binNo)}" value="${state.values[TANNI_FIELD.tanniRyo(b.binNo)] ?? ''}" readonly></td></tr>`)}</tbody>
-</table>`;
+</table>`);
 }
 
 export function haigoPage({ user, flash, rows, bins, state, selected, tanniKensu }: View): Html {

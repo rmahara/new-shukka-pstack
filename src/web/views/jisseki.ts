@@ -8,6 +8,7 @@ import type { Mokuteki } from '../../usecase/jisseki.ts';
 import { biForm, errorSummary, hiddenInput, staleBlock, textRow, type FormState } from './form.ts';
 import { html, type Html } from './html.ts';
 import { page } from './layout.ts';
+import { emptyRow, tableWrap } from './table.ts';
 import { dokajuShinkiUrl } from './dokaju.ts';
 import { nonyushoUrl } from './report.ts';
 import { yoteiListUrl } from './yotei.ts';
@@ -36,13 +37,13 @@ type View = {
 };
 
 function listTable(rows: readonly JissekiRow[], selected: DenpyoKey | null): Html {
-  return html`<table>
-  <thead><tr><th>発時刻</th><th>出荷No</th><th>伝票No</th><th>車番</th><th>施工者名</th><th>現場名</th><th>配合番号</th><th>製造量</th><th>当日伝票累計台数</th><th>動荷重</th><th>納入書</th></tr></thead>
-  <tbody>${rows.map((r) => html`<tr class="${selected !== null && formatDenpyo(selected) === formatDenpyo(r.key) ? 'selected' : ''}">
-    <td><a href="${denpyoUrl(r.key)}">${r.hatsuJikoku}</a></td><td>${formatYotei(r.key)}</td><td>${r.key.ruikeiDaisu}</td><td>${r.shaBan}</td><td>${r.sekoshaMei}</td>
+  return tableWrap(html`<table>
+  <thead><tr><th>発時刻</th><th>出荷No</th><th>伝票No</th><th>車番</th><th>施工者名</th><th>現場名</th><th>配合番号</th><th class="num">製造量</th><th class="num">当日伝票累計台数</th><th>動荷重</th><th>納入書</th></tr></thead>
+  <tbody>${rows.length === 0 ? emptyRow(11, 'この出荷日の出荷実績は、まだ登録されていません。') : rows.map((r) => html`<tr class="${selected !== null && formatDenpyo(selected) === formatDenpyo(r.key) ? 'selected' : ''}">
+    <td><a href="${denpyoUrl(r.key)}">${r.hatsuJikoku}</a></td><td class="nw">${formatYotei(r.key)}</td><td>${r.key.ruikeiDaisu}</td><td>${r.shaBan}</td><td>${r.sekoshaMei}</td>
     <td>${r.genbaMei}</td><td>${r.haigoNo}</td><td class="num">${toFixed(r.seizoRyo, 2)}</td><td class="num">${r.tojitsuRuikeiDaisu}</td>
     <td><a href="${dokajuShinkiUrl(r.key)}">動荷重へ</a></td><td><a href="${nonyushoUrl(r.key)}">納入書</a></td></tr>`)}</tbody>
-</table>`;
+</table>`);
 }
 
 const yoteiLabel = (y: YoteiRow): string => `${formatYotei(y.key)}　${y.keiyakuCd} ${y.genbaMei}　${y.haigoNo}`;

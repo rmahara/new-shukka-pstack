@@ -22,7 +22,7 @@ export function setteiPage({ user, flash, state, canEdit }: View): Html {
     flash,
     body: html`<p class="hint">帳票の合否判定基準と差の小数桁は、システム全体の設定です。帳票の出力条件の画面で値を変えても、ここには保存されません。${canEdit ? '' : '一般の利用者は見るだけです。'}</p>
 ${errorSummary(state.errors, state.notice)}${canEdit ? staleBlock(state, LABELS) : ''}
-<form method="post" action="/admin/settei" class="form" data-guard>
+<form method="post" action="/admin/settei" class="form form-wide" data-guard>
   <fieldset ${canEdit ? '' : 'disabled'}>
   ${hiddenInput('version', state.version ?? 0)}
   ${textRow({ label: '会社名', name: 'kaisha_mei', state, maxlength: SETTEI_MAX.kaishaMei })}

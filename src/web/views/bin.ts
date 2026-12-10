@@ -5,6 +5,7 @@ import type { SessionUser } from '../../usecase/auth.ts';
 import { checkRow, errorSummary, hiddenInput, selectRow, staleBlock, textRow, type FormState } from './form.ts';
 import { html, type Html } from './html.ts';
 import { page } from './layout.ts';
+import { emptyRow, shiyoBadge, tableWrap } from './table.ts';
 
 export const binUrl = (binNo: number): string => `/master/bin/${binNo}`;
 
@@ -28,11 +29,11 @@ type View = {
 };
 
 function listTable(rows: readonly BinRow[], selected: number | null): Html {
-  return html`<table>
-  <thead><tr><th>ビン番号</th><th>記号</th><th>材料区分</th><th>材料名</th><th>小数桁</th><th>使用</th></tr></thead>
-  <tbody>${rows.map((r) => html`<tr class="${r.binNo === selected ? 'selected' : ''}">
-    <td><a href="/master/bin?no=${r.binNo}">${r.binNo}</a></td><td>${r.kigo}</td><td>${ZAIRYO_KBN[r.kbn].mei}</td><td>${r.zairyoMei}</td><td>${r.keta}</td><td>${r.shiyo ? '使用' : '未使用'}</td></tr>`)}</tbody>
-</table>`;
+  return tableWrap(html`<table>
+  <thead><tr><th>ビン番号</th><th>記号</th><th>材料区分</th><th>材料名</th><th class="num">小数桁</th><th>使用</th></tr></thead>
+  <tbody>${rows.length === 0 ? emptyRow(6, 'ビンがまだ登録されていません。') : rows.map((r) => html`<tr class="${r.binNo === selected ? 'selected' : ''}">
+    <td><a href="/master/bin?no=${r.binNo}">${r.binNo}</a></td><td>${r.kigo}</td><td>${ZAIRYO_KBN[r.kbn].mei}</td><td>${r.zairyoMei}</td><td class="num">${r.keta}</td><td>${shiyoBadge(r.shiyo)}</td></tr>`)}</tbody>
+</table>`);
 }
 
 export function binPage({ user, flash, rows, state, selected, canEdit, kakunin }: View): Html {

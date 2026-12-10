@@ -88,10 +88,12 @@ LEGACY_SHUKKA_DB=../legacy-shukka/publish/shukka.db npm run test:real-sample
 見た目を直すときの確認用。この PC の Microsoft Edge か Chrome を `playwright-core` で動かす(ブラウザーのダウンロードはしない)。旧 DB を一時フォルダへ移した写しで実サーバーを起動し、ログインして全画面(入力の誤り・409 の競合・空の状態を含む)を、幅 1280px と 1024px で撮る。一時の DB は終わると消える。
 
 ```
-npm run screenshots -- <画像を置くフォルダ> [旧 DB のファイル]
+npm run screenshots -- <画像を置くフォルダ> [旧 DB のファイル] [--dark]
 ```
 
-旧 DB の既定は `../legacy-shukka/publish/shukka.db`(読むだけ)。画像はリポジトリに入れない(置き場所は、リポジトリの外のフォルダにする)。
+見た目(色、余白、角丸、文字の大きさ)は `src/web/public/app.css` の先頭にある CSS 変数(デザイントークン)で決める。外部のフォント・画像・CDN は使わない(システムフォントだけ)。
+
+旧 DB の既定は `../legacy-shukka/publish/shukka.db`(読むだけ)。`--dark` を付けると、ブラウザーの配色を暗い方にして撮る(画面の配色は `prefers-color-scheme` に従う)。画像はリポジトリに入れない(置き場所は、リポジトリの外のフォルダにする)。
 
 ## 通しの確認(E2E)
 

@@ -38,7 +38,7 @@ export function jokenPage({ user, flash, state }: JokenView): Html {
     flash,
     body: html`<p class="hint">合否判定基準と差の小数桁の初期値は、設定の画面の値です。ここで変えた値はこの出力にだけ使い、設定には保存しません。</p>
 ${errorSummary(state.errors, state.notice)}
-<form method="get" action="${PREVIEW_URL}" class="form">
+<form method="get" action="${PREVIEW_URL}" class="form form-wide">
   ${textRow({ label: '出荷日（開始）', name: 'bi_from', state, maxlength: 10, inputmode: 'numeric', required: true, hint: 'yyyy-MM-dd' })}
   ${textRow({ label: '出荷日（終了）', name: 'bi_to', state, maxlength: 10, inputmode: 'numeric', required: true, hint: 'yyyy-MM-dd' })}
   ${textRow({ label: '出荷No（開始）', name: 'no_from', state, maxlength: 9, hint: '001、001-01、001-01-02 の形。空欄は条件にしない' })}

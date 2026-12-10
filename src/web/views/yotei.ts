@@ -7,6 +7,7 @@ import type { SessionUser } from '../../usecase/auth.ts';
 import { biForm, errorSummary, hiddenInput, staleBlock, textRow, type FormState } from './form.ts';
 import { html, type Html } from './html.ts';
 import { page } from './layout.ts';
+import { emptyRow, tableWrap } from './table.ts';
 
 const BASE = '/shukka/yotei';
 
@@ -33,13 +34,13 @@ type View = {
 
 function listTable(rows: readonly YoteiRow[], selected: YoteiKey | null): Html {
   const isSelected = (k: YoteiKey): boolean => selected !== null && formatYotei(selected) === formatYotei(k);
-  return html`<table>
-  <thead><tr><th>出荷No</th><th>開始時刻</th><th>契約コード</th><th>現場名</th><th>配合番号</th><th>呼び方</th><th>予定数量</th><th>備考</th><th>実績</th></tr></thead>
-  <tbody>${rows.map((r) => html`<tr class="${isSelected(r.key) ? 'selected' : ''}">
+  return tableWrap(html`<table>
+  <thead><tr><th>出荷No</th><th>開始時刻</th><th>契約コード</th><th>現場名</th><th>配合番号</th><th>呼び方</th><th class="num">予定数量</th><th>備考</th><th>実績</th></tr></thead>
+  <tbody>${rows.length === 0 ? emptyRow(9, 'この出荷日の出荷予定は、まだ登録されていません。') : rows.map((r) => html`<tr class="${isSelected(r.key) ? 'selected' : ''}">
     <td><a href="${yoteiUrl(r.key)}">${formatYotei(r.key)}</a></td><td>${r.kaishiJikoku}</td><td>${r.keiyakuCd}</td><td>${r.genbaMei}</td>
     <td>${r.haigoNo}</td><td>${r.yobikata}</td><td class="num">${toFixed(r.yoteiSuryo, 2)}</td><td>${r.biko}</td>
     <td><a href="${jissekiNewUrl(r.key)}">実績へ${r.jotai.kind === 'jisseki_ari' ? `（${r.jotai.kensu} 件）` : ''}</a></td></tr>`)}</tbody>
-</table>`;
+</table>`);
 }
 
 export function yoteiPage({ user, flash, bi, rows, state, selected, keiyaku, haigo }: View): Html {
