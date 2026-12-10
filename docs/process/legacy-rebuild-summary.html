@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>legacy-shukka の Web 刷新 — 何をどう作ったか</title>
+<style>
+  :root {
+    --bg: #f4f6fa; --card: #fff; --ink: #1c2333; --sub: #566078; --line: #dde2ec;
+    --accent: #1f5fd6; --accent-bg: #e8f0fe; --ok: #137a3c; --ok-bg: #e6f5ec;
+    --warn: #8a5a00; --warn-bg: #fff4d9; --bad: #b3261e; --bad-bg: #fdecea;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 1rem; }
+  body { margin: 0; background: var(--bg); color: var(--ink); line-height: 1.75;
+    font-family: system-ui, "Yu Gothic UI", "Meiryo UI", "Hiragino Sans", sans-serif; font-size: 16px; }
+  .layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 2rem; max-width: 1240px; margin: 0 auto; padding: 1.5rem; }
+  nav { position: sticky; top: 1rem; align-self: start; font-size: .9rem; }
+  nav strong { display: block; margin-bottom: .5rem; color: var(--sub); font-size: .8rem; letter-spacing: .04em; }
+  nav a { display: block; padding: .3rem .6rem; border-left: 3px solid var(--line); color: var(--sub); text-decoration: none; }
+  nav a:hover, nav a:focus-visible { color: var(--accent); border-left-color: var(--accent); background: var(--accent-bg); outline: none; }
+  main > section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 1.5rem 1.75rem; margin-bottom: 1.25rem; }
+  h1 { font-size: 1.7rem; margin: 0 0 .25rem; }
+  h2 { font-size: 1.25rem; margin: 0 0 1rem; padding-left: .75rem; border-left: 4px solid var(--accent); }
+  h3 { font-size: 1.02rem; margin: 1.4rem 0 .5rem; }
+  p { margin: .5rem 0; }
+  .lead { color: var(--sub); margin: 0; }
+  .note { font-size: .85rem; color: var(--sub); }
+  table { width: 100%; border-collapse: collapse; font-size: .92rem; margin: .75rem 0; }
+  th, td { padding: .5rem .65rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { background: #f0f3f9; font-weight: 600; white-space: nowrap; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .75rem; margin: 1rem 0; }
+  .kpi { border: 1px solid var(--line); border-radius: 10px; padding: .75rem 1rem; background: #fbfcfe; }
+  .kpi b { display: block; font-size: 1.7rem; line-height: 1.2; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .kpi span { font-size: .82rem; color: var(--sub); }
+  .tag { display: inline-block; font-size: .72rem; padding: .05rem .5rem; border-radius: 999px; font-weight: 600; white-space: nowrap; }
+  .t-meas { background: var(--ok-bg); color: var(--ok); }
+  .t-rep { background: var(--accent-bg); color: var(--accent); }
+  .t-est { background: var(--warn-bg); color: var(--warn); }
+  .bars { display: grid; grid-template-columns: 9.5rem 1fr 5.5rem; gap: .35rem .75rem; align-items: center; font-size: .88rem; margin: .75rem 0; }
+  .bars .lab { color: var(--sub); }
+  .bars .trk { background: #edf0f6; border-radius: 4px; height: 16px; }
+  .bars .fill { background: var(--accent); height: 16px; border-radius: 4px; }
+  .bars .val { text-align: right; font-variant-numeric: tabular-nums; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .box { border: 1px solid var(--line); border-radius: 10px; padding: .85rem 1.1rem; }
+  .box.good { background: var(--ok-bg); border-color: #bfe3cc; }
+  .box.caution { background: var(--warn-bg); border-color: #f0d99a; }
+  .box h3 { margin-top: 0; }
+  ul { margin: .4rem 0; padding-left: 1.3rem; } li { margin: .25rem 0; }
+  code { background: #eef1f7; padding: .05rem .35rem; border-radius: 4px; font-size: .88em; }
+  .flow { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin: .75rem 0; font-size: .85rem; }
+  .flow span { background: var(--accent-bg); color: var(--accent); border-radius: 6px; padding: .25rem .6rem; font-weight: 600; }
+  .flow i { color: var(--sub); font-style: normal; }
+  footer { color: var(--sub); font-size: .8rem; padding: 0 0 2rem; }
+  td:first-child { white-space: nowrap; }
+  .cols td:first-child, #flow td:first-child, #found td:first-child { white-space: normal; }
+  @media (max-width: 1100px) { .kpis { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); } }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } nav { position: static; } .cols { grid-template-columns: 1fr; } }
+  @media print { nav { display: none; } .layout { display: block; } main > section { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav aria-label="目次">
+  <strong>目次</strong>
+  <a href="#overview">1. 概要</a>
+  <a href="#tools">2. 使ったツール</a>
+  <a href="#flow">3. 作業の流れ</a>
+  <a href="#tests">4. テスト結果</a>
+  <a href="#numbers">5. 数字で見る</a>
+  <a href="#efficient">6. 効率的だった点</a>
+  <a href="#found">7. 見つけた問題</a>
+  <a href="#strengths">8. pstack の良いところ</a>
+  <a href="#limits">9. 限界と課題</a>
+  <a href="#fit">10. 向いているプロジェクト</a>
+  <a href="#next">11. 次にやること</a>
+</nav>
+<main>
+
+<section id="overview">
+  <h1>legacy-shukka の Web 刷新</h1>
+  <p class="lead">C# WinForms + SQLite の生コン出荷管理（旧システム）を、TypeScript の Web システムに作り替えた記録。AI（Claude Code + pstack）にどこまで任せられたかの整理。</p>
+  <p class="note">数字の出どころを札で区別する。<span class="tag t-meas">実測</span> 私がコマンドで確かめた。<span class="tag t-rep">報告</span> エージェントの報告で、私は再確認していない。<span class="tag t-est">推定</span> 会話から数えた、または見積もり。2026-12-10 時点の最終値（Enter キー操作・一覧の修正・テーマ切り替えまで含む）。</p>
+  <div class="kpis">
+    <div class="kpi"><b>38</b><span>コミット（このリポジトリ。この資料のコミットを含む）<br><span class="tag t-meas">実測</span></span></div>
+    <div class="kpi"><b>1,026</b><span>自動テストが通過（8件はスキップ）＋ブラウザの動作テスト 49 件<br><span class="tag t-meas">実測</span></span></div>
+    <div class="kpi"><b>約 27</b><span>私（人）の発言の回数<br><span class="tag t-est">推定</span></span></div>
+    <div class="kpi"><b>15</b><span>完了したサブエージェント<br><span class="tag t-meas">実測</span></span></div>
+    <div class="kpi"><b>約 5 時間</b><span>機能の骨格（P0〜P7）のコミット時刻の幅<br><span class="tag t-meas">実測</span></span></div>
+  </div>
+  <p><b>成果物</b> 公開リポジトリ <code>rmahara/new-shukka-pstack</code>。出荷予定・実績・動荷重の入力、マスタ、認証、単位量計量印字記録と納入書の PDF、旧 DB の移行、Windows の起動バッチ、モダンな画面。旧システムのサンプル DB を移行して、全件・全列が一致することを確かめた。</p>
+</section>
+
+<section id="tools">
+  <h2>2. 使ったツール</h2>
+  <table>
+    <tr><th>種類</th><th>ツール</th><th>何に使ったか</th></tr>
+    <tr><td>AI の実行環境</td><td>Claude Code 2.1.340</td><td>全体の進行役（オーケストレーター）。指示、検証、報告</td></tr>
+    <tr><td><b>ワークフロー</b></td><td><b>pstack 0.9.180</b>（<code>michael-denyer/pstack-claude</code>。Lauren Tan 氏の pstack の Claude Code 向け移植）</td><td><code>poteto-mode</code> の規則（ゴールの言い直し、サブエージェントへの指示の型、原則に沿った作業、証拠つきの報告）。実装はすべて <code>poteto-agent</code> に委譲</td></tr>
+    <tr><td>モデル</td><td>Opus（調査・設計書）、Sonnet 5.5（実装）</td><td>pstack の既定の役割分担をそのまま使った</td></tr>
+    <tr><td>実装の技術</td><td>TypeScript、Node 24、Hono、better-sqlite3、decimal.js、pdfkit、IPAゴシック</td><td>設計書で決めた構成。小数は decimal、PDF はサーバー側で生成</td></tr>
+    <tr><td>検証</td><td>Vitest、ESLint（層の規則）、Playwright-core + Edge</td><td>テスト 1,026 件（ブラウザの動作テスト 49 件は別）、層の規則の lint、全画面のスクリーンショット</td></tr>
+    <tr><td>管理</td><td>gh CLI、GitHub（public）</td><td>リポジトリ作成、push</td></tr>
+  </table>
+  <p class="note">今回使った pstack の機能は <code>poteto-mode</code> と <code>poteto-agent</code>、および原則のスキル（prove-it-works など）が中心。<code>arena</code>、<code>swarm</code>、<code>interrogate</code>、<code>thermos</code>（独立レビュー）、<code>show-me-your-work</code>（判断の記録）、<code>/setup-pstack</code> は使っていない。</p>
+</section>
+
+<section id="flow">
+  <h2>3. 作業の流れ</h2>
+  <div class="flow"><span>調査（3本並列）</span><i>→</i><span>基本設計書</span><i>→</i><span>P0 土台</span><i>→</i><span>P1 型と丸め</span><i>→</i><span>P2 帳票の計算</span><i>→</i><span>P3 旧DBの移行</span><i>→</i><span>P4 認証・マスタ</span><i>→</i><span>P5 出荷予定・実績</span><i>→</i><span>P6 動荷重</span><i>→</i><span>P7 PDF</span><i>→</i><span>P8 通しの確認</span><i>→</i><span>起動バッチ・見た目</span></div>
+  <p>各フェーズは同じ手順で回した。</p>
+  <ol>
+    <li><b>指示を書く</b>（私）ゴール、読む資料、禁止事項、完了条件、報告に含めること。</li>
+    <li><b>実装する</b>（サブエージェント）テストを先に書き、失敗を見てから実装。完了条件ごとに実際のコマンドと結果を報告。</li>
+    <li><b>検証する</b>（私）<code>npm run check</code> を自分で再実行し、追跡ファイルに秘密や <code>.db</code> がないか確かめる。問題があれば直してから push。</li>
+    <li><b>人に聞く</b>（あなた）判断が要る点だけを聞く。多くは「OK」で次へ。</li>
+  </ol>
+  <h3>人が下した主な決定</h3>
+  <ul>
+    <li>pstack は <code>michael-denyer/pstack-claude</code> を使う。技術スタックは TypeScript + SQLite。</li>
+    <li>出荷指示配合値の入力画面は作らない／発行済み帳票は保存しない／サンプル DB だけで進める（本番の概念はない）。</li>
+    <li>合否判定基準は管理者だけが変更（プレビューで保存しない）。認証は簡易版（管理者／一般）。</li>
+    <li>PDF のフォントは IPAゴシック（等幅）を同梱。見た目はモダンに。Enter で送信せず次の欄へ、表は Excel のように移動。テーマは既定でシステムに合わせ、ライト／ダークに切り替え可能。</li>
+    <li><code>new-shukka</code> は見ない（別アプローチの成果物と混ぜないため）。</li>
+  </ul>
+</section>
+
+<section id="tests">
+  <h2>4. テスト結果</h2>
+  <p>フェーズごとに <code>npm run check</code>（型検査 + lint + テスト）が通った件数。<span class="tag t-meas">実測</span>（各フェーズの完了時に、私が再実行した値）</p>
+  <div class="bars" role="img" aria-label="フェーズごとのテスト件数。P0〜P1 が 201、P2 が 380、P3 が 528、P4 が 709、P5 が 787、P6 が 865、P7 が 997、P8 が 1003、見た目・Enter・テーマ後が 1026">
+    <div class="lab">P0〜P1 土台・型</div><div class="trk"><div class="fill" style="width:19.6%"></div></div><div class="val">201</div>
+    <div class="lab">P2 帳票の計算</div><div class="trk"><div class="fill" style="width:37.0%"></div></div><div class="val">380</div>
+    <div class="lab">P3 旧DBの移行</div><div class="trk"><div class="fill" style="width:51.5%"></div></div><div class="val">528</div>
+    <div class="lab">P4 認証・マスタ</div><div class="trk"><div class="fill" style="width:69.1%"></div></div><div class="val">709</div>
+    <div class="lab">P5 予定・実績</div><div class="trk"><div class="fill" style="width:76.7%"></div></div><div class="val">787</div>
+    <div class="lab">P6 動荷重</div><div class="trk"><div class="fill" style="width:84.3%"></div></div><div class="val">865</div>
+    <div class="lab">P7 PDF</div><div class="trk"><div class="fill" style="width:97.2%"></div></div><div class="val">997</div>
+    <div class="lab">P8 通しの確認</div><div class="trk"><div class="fill" style="width:97.8%"></div></div><div class="val">1,003</div>
+    <div class="lab">見た目・Enter・テーマ後</div><div class="trk"><div class="fill" style="width:100.0%"></div></div><div class="val">1,026</div>
+  </div>
+  <h3>テストの中身</h3>
+  <table>
+    <tr><th>種類</th><th>確かめていること</th></tr>
+    <tr><td>規則の網羅</td><td>調査で書き出した業務ルール（R-T 34件、R-N 13件、R-D 15件、R-Y/R-J など）に、ルール番号を題名に持つテストがあるか。抜けるとテストが落ちる</td></tr>
+    <tr><td>照合（正解データ）</td><td>旧サンプルの伝票 001-01-01 の単位量・合否を、設計書の期待値（Python の decimal で独立に検算）と全セルで比較</td></tr>
+    <tr><td>並行実行</td><td>別プロセス 2 つが同時に 100 件ずつ登録しても、出荷No・枝番・伝票No・累計台数・累計バッチ数に重複も欠番もない</td></tr>
+    <tr><td>移行</td><td>実サンプル DB（36 伝票・66 バッチ・536 行）を全表・全列で突き合わせ、旧 DB のハッシュも不変</td></tr>
+    <tr><td>HTTP・権限・セキュリティ</td><td>未ログイン拒否、一般の編集拒否、CSRF、XSS のエスケープ、楽観ロックの 409、ロックアウト</td></tr>
+    <tr><td>通し（E2E）</td><td>ログイン→マスタ→予定→実績→動荷重→PDF→削除の連動→権限→ログアウト（14 段階）</td></tr>
+    <tr><td>ブラウザの動作</td><td>テーマ（システム／ライト／ダーク）の切り替えと保存、描画前の適用（ちらつきなし）。Enter で送信されない、次の欄へ移る、表で右から下の行の先頭へ移る、日本語入力の変換確定では移動しない、ボタンは Space で決定。ログインと「表示」フォームは Enter で送信できる。各規則を壊すと落ちることも確認（Enter 操作 10 通り、テーマ 4 通り）</td></tr>
+    <tr><td>層の規則</td><td>domain 層から DB・Node 組み込みを import すると lint が落ちる、など</td></tr>
+  </table>
+  <p class="note">8 件のスキップは、旧サンプル DB のパスを環境変数で渡したときだけ走るテスト。<code>npm audit</code> は 0 件。上のグラフの件数に、実ブラウザ（Edge）の動作テスト 49 件（<code>npm run test:browser</code>）は含めていない（別コマンド）。</p>
+</section>
+
+<section id="numbers">
+  <h2>5. 数字で見る</h2>
+  <div class="cols">
+    <div>
+      <h3>コードの量 <span class="tag t-meas">実測</span></h3>
+      <table>
+        <tr><th>場所</th><th class="num">行数</th></tr>
+        <tr><td>src/domain（純粋なロジック）</td><td class="num">1,761</td></tr>
+        <tr><td>src/usecase</td><td class="num">991</td></tr>
+        <tr><td>src/web（画面・CSS・JS）</td><td class="num">2,570</td></tr>
+        <tr><td>src/db + src/pdf</td><td class="num">1,317</td></tr>
+        <tr><td>tools（移行・ユーザー・撮影）</td><td class="num">1,438</td></tr>
+        <tr><td><b>test</b>（ブラウザ含む）</td><td class="num"><b>9,041</b></td></tr>
+        <tr><td>docs（調査 1,536 + 設計 988）</td><td class="num">2,524</td></tr>
+      </table>
+      <p class="note">テストの行数が、実装（src 合計 6,639 行）の約 1.4 倍。</p>
+    </div>
+    <div>
+      <h3>サブエージェントの作業 <span class="tag t-rep">報告</span></h3>
+      <table>
+        <tr><th>作業</th><th class="num">トークン</th><th class="num">ツール</th><th class="num">時間</th></tr>
+        <tr><td>調査 3 本（並列）</td><td class="num">736k</td><td class="num">118</td><td class="num">最長 9 分</td></tr>
+        <tr><td>基本設計書</td><td class="num">243k</td><td class="num">23</td><td class="num">12 分</td></tr>
+        <tr><td>P0＋P1</td><td class="num">214k</td><td class="num">55</td><td class="num">—</td></tr>
+        <tr><td>P2</td><td class="num">325k</td><td class="num">51</td><td class="num">14 分</td></tr>
+        <tr><td>P3</td><td class="num">329k</td><td class="num">59</td><td class="num">18 分</td></tr>
+        <tr><td>P4</td><td class="num">130k</td><td class="num">71</td><td class="num">35 分</td></tr>
+        <tr><td>P5</td><td class="num">341k</td><td class="num">96</td><td class="num">21 分</td></tr>
+        <tr><td>P6</td><td class="num">354k</td><td class="num">70</td><td class="num">17 分</td></tr>
+        <tr><td>P7</td><td class="num">340k</td><td class="num">174</td><td class="num">29 分</td></tr>
+        <tr><td>P8</td><td class="num">296k</td><td class="num">101</td><td class="num">26 分</td></tr>
+        <tr><td>見た目の刷新</td><td class="num">289k</td><td class="num">103</td><td class="num">22 分</td></tr>
+        <tr><td>Enter 操作・一覧の修正</td><td class="num">195k</td><td class="num">70</td><td class="num">32 分</td></tr>
+        <tr><td>テーマ切り替え</td><td class="num">169k</td><td class="num">48</td><td class="num">20 分</td></tr>
+        <tr><td><b>合計（15 本）</b></td><td class="num"><b>約 400 万</b></td><td class="num"><b>1,039</b></td><td class="num"><b>約 4.2 時間</b></td></tr>
+      </table>
+      <p class="note">時間の合計は P0＋P1 を除く（時間の記録がない）。私（進行役）のトークンは含まない。</p>
+    </div>
+  </div>
+  <h3>やりとりの回数 <span class="tag t-est">推定</span></h3>
+  <p>人の発言は約 25 回。そのうち約 10 回は「OK」だけの進行の合図で、実質の判断は約 10 回（技術スタック、帳票の扱い、設定の保存方式、認証の簡易版、フォント、サンプル DB だけで進める、など）。残りは質問や追加の要望（バッチ、見た目、Enter の動作、この資料）。発言の数は、会話から数えた概数。</p>
+</section>
+
+<section id="efficient">
+  <h2>6. 何が効率的だったか</h2>
+  <div class="cols">
+    <div class="box good">
+      <h3>1. 並列の調査</h3>
+      <p>旧システム約 1.5 万行を、出荷・マスタと DB・帳票の 3 領域に分け、3 本のエージェントを同時に走らせた。最長 9 分で 1,536 行の仕様書（業務ルールに <code>file:line</code> の根拠つき）。</p>
+    </div>
+    <div class="box good">
+      <h3>2. 先にデータの形を決めた</h3>
+      <p>実装の前に、スキーマ・型・採番・丸めを設計書（988 行）で決めた。以降、設計を覆すことはなく、実装中に出た設計との差分は約 10 件の小さなもの（例: 日付の CHECK 式、設定の欠けの補完、再移行の拒否）だった。</p>
+    </div>
+    <div class="box good">
+      <h3>3. 完了条件が「1 コマンドで確かめられる」</h3>
+      <p>各フェーズに検証可能な完了条件を付けた。報告は「通った」ではなく、実行したコマンドと出力で受け取った。</p>
+    </div>
+    <div class="box good">
+      <h3>4. 旧システムが正解データになった</h3>
+      <p>旧サンプル DB を移行し、全件・全列が一致するかで検証できた。AI の実装を人が目で追わなくても、正しさを機械的に確かめられた。</p>
+    </div>
+    <div class="box good">
+      <h3>5. 「壊して落ちる」確認</h3>
+      <p>ロックや一意制約、丸め、CSRF などを一時的に壊して、テストが落ちることを確かめさせた。テストが通るだけでなく、「守るべきものを守っている」ことの証拠になった。</p>
+    </div>
+    <div class="box good">
+      <h3>6. 人の判断を要点だけに</h3>
+      <p>実装の細部を聞かず、設計上の分岐点（保存方式、権限、帳票の扱い）だけを選択肢つきで聞いた。多くの回は「OK」で次へ進めた。</p>
+    </div>
+  </div>
+</section>
+
+<section id="found">
+  <h2>7. 途中で見つかった問題（検証が効いた例）</h2>
+  <table>
+    <tr><th>どこで</th><th>何が見つかったか</th><th>誰が・どうやって</th></tr>
+    <tr><td>調査</td><td>プレビューを押すと共有の設定（合否の基準）が全員分書き換わる。Web 版では他人の合否が変わる</td><td>調査エージェント → 管理者のみ変更に設計変更</td></tr>
+    <tr><td>調査</td><td>配合を登録すると、未使用ビンの配合表単位量が消える穴（H-14）。小数は文字列保存、0.5 は 0 から遠い方へ丸め（偶数丸めだと合否が変わる）</td><td>調査エージェント → 設計書で踏襲／修正を一覧化</td></tr>
+    <tr><td>P0</td><td>設計書の <code>date(c) = c</code> は不正な日付（2026-13-01 など）を CHECK が通す（NULL を通すため）</td><td>実装エージェントが壊して確認 → <code>IS c</code> に修正</td></tr>
+    <tr><td>P6</td><td>当日累計バッチ数の検査が、同じキーの既存バッチを除外するバグ</td><td>テストが検出（実装の途中）</td></tr>
+    <tr><td>P7</td><td>報告は「全件成功」だったが、私の再実行で 2 件が不安定（ESLint 起動のタイムアウト、確率的な確認）</td><td><b>私の再検証</b> → 直して 5 回連続成功</td></tr>
+    <tr><td>P8</td><td>新しい clone で <code>npm ci</code> が C++ ビルド環境なしで失敗する。入力中に別のフォームを送ると入力が消える</td><td>README だけで起動する通しの確認で発見</td></tr>
+  </table>
+</section>
+
+<section id="strengths">
+  <h2>8. pstack の優れているところ（今回の観察）</h2>
+  <p class="note">宣伝ではなく、今回の作業で効いたと感じた点。</p>
+  <ul>
+    <li><b>指示の型が決まっている。</b>サブエージェントへの指示に、ゴール・禁止事項・完了条件・報告の中身を毎回入れる。人が細部を見なくても、結果の質が揃った。</li>
+    <li><b>原則が実装の質に直結した。</b>「prove-it-works」が壊して落ちる確認になり、「boundary-discipline」と「type-system-discipline」が境界での検証とブランド型（<code>Dec</code> に <code>*</code> を使うとコンパイルエラー）になり、「make-operations-idempotent」が再実行に強い移行になった。</li>
+    <li><b>ルールを構造に落とす。</b>「domain から DB を import しない」を、文書ではなく lint とそのテストにした。守られ続けることが機械的に保証される。</li>
+    <li><b>報告に証拠を求める。</b>「通った」ではなく、実際のコマンドと出力、推測は「推測」と明記、という形式で報告が返る。再検証が速かった。</li>
+    <li><b>人を待たせない。</b>「可逆な作業は聞かずに進める」規則のおかげで、止まるのは本当に判断が要る所だけだった。</li>
+    <li><b>フェーズ分割と相性が良い。</b>前のフェーズの確認が通るまで次に進まない、という運用が、そのまま品質のゲートになった。</li>
+  </ul>
+</section>
+
+<section id="limits">
+  <h2>9. 限界と課題（正直なところ）</h2>
+  <div class="box caution">
+    <ul>
+      <li><b>エージェントの報告は鵜呑みにできなかった。</b>P7 の「全件成功」は、私の再実行で崩れた。進行役が毎回自分で検証する手間が要る。</li>
+      <li><b>コストが大きい。</b>サブエージェントだけで約 400 万トークン、実行時間は約 4.2 時間。小さな修正にこの流れは過剰（pstack 自身も、小さなタスクは直接やるよう案内している）。</li>
+      <li><b>独立したコードレビューは未実施。</b>書いたエージェントと別の視点でのレビュー（<code>thermos</code>、<code>interrogate</code>）を、今回は使っていない。</li>
+      <li><b>旧システムの紙との照合ができていない。</b>帳票は、コードを仕様として実装し、サンプル伝票の数値で検算した。紙の見た目との重ね合わせは未実施。</li>
+      <li><b>見た目は静止画の確認止まり。</b>ブラウザ上の操作感（未保存警告、PDF の表示、実際の入力しやすさ）は、人が触って確かめる必要がある。</li>
+      <li><b>正解データがなければ弱い。</b>今回は旧システムが正解だった。仕様が曖昧な新規開発では、この検証の強みは出にくい。</li>
+      <li><b>未解決の確認事項が残る。</b>設計書 10 章の要確認事項（0 の伝票の扱い、一般の配合編集権限など）。サンプルシステムなので放置しているが、実用では要回答。</li>
+    </ul>
+  </div>
+</section>
+
+<section id="fit">
+  <h2>10. どんなプロジェクトに合っているか</h2>
+  <div class="cols">
+    <div class="box good">
+      <h3>合う</h3>
+      <ul>
+        <li><b>既存システムの刷新・移行。</b>動作の「正解」が旧システムにあり、機械的に照合できる。</li>
+        <li><b>計算・ルール中心の業務システム。</b>帳票、見積、料金、在庫など、正しさを数値で確かめられる。</li>
+        <li><b>数千〜数万行の中規模。</b>フェーズに分けられ、各フェーズを 1 つのコマンドで検証できる。</li>
+        <li><b>品質の根拠を残したい案件。</b>根拠つきのルール文書、設計書、規則に番号のあるテストが、そのまま成果物になる。</li>
+        <li><b>同時実行・整合性が肝のもの。</b>採番のように、壊して落ちる確認で守りを証明できる。</li>
+      </ul>
+    </div>
+    <div class="box caution">
+      <h3>合いにくい</h3>
+      <ul>
+        <li>数行〜数ファイルの小さな修正（準備のほうが重い）。</li>
+        <li>正解がなく、探索しながら仕様を決める開発。</li>
+        <li>見た目や使い心地の感性が主役のもの（画像を見て人が判断する往復が要る）。</li>
+        <li>コストや時間に厳しい上限があるもの。</li>
+        <li>検証の手段（自動テスト、照合できるデータ）を用意できないもの。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="next">
+  <h2>11. 次にやること</h2>
+  <ul>
+        <li>独立したコードレビュー（<code>thermos</code> または <code>interrogate</code>）を 1 回かける。</li>
+    <li>旧アプリで 001-01-01 を印刷して、PDF と見比べる。</li>
+    <li>実ブラウザで通しの操作をして、操作感を確認する（日本語入力は、実際の IME ではなく、ブラウザの自動操作での模擬までしか確かめていない。テーマの色指定は新しめのブラウザ（Chrome・Edge 123 以降など）が前提）。</li>
+  </ul>
+</section>
+
+<footer>
+  <p>このファイルは <code>docs/process/legacy-rebuild-summary.html</code>。外部の読み込みはなく、ブラウザで開くだけで表示できる。</p>
+</footer>
+</main>
+</div>
+</body>
+</html>
