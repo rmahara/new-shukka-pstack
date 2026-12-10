@@ -83,9 +83,19 @@ LEGACY_SHUKKA_DB=../legacy-shukka/publish/shukka.db npm run test:real-sample
 
 更新と削除は、画面を開いたときの `version` が合うときだけ通る(合わなければ 409)。親の行は、子の行があるうちは消せない(契約・配合・ビンは予定・実績・動荷重・配合表単位量に使われていると、予定は実績があると、実績は動荷重のバッチがあると 409)。番号は消しても振り直さない(欠番が残る)。
 
+### 画面のスクリーンショット
+
+見た目を直すときの確認用。この PC の Microsoft Edge か Chrome を `playwright-core` で動かす(ブラウザーのダウンロードはしない)。旧 DB を一時フォルダへ移した写しで実サーバーを起動し、ログインして全画面(入力の誤り・409 の競合・空の状態を含む)を、幅 1280px と 1024px で撮る。一時の DB は終わると消える。
+
+```
+npm run screenshots -- <画像を置くフォルダ> [旧 DB のファイル]
+```
+
+旧 DB の既定は `../legacy-shukka/publish/shukka.db`(読むだけ)。画像はリポジトリに入れない(置き場所は、リポジトリの外のフォルダにする)。
+
 ## 通しの確認(E2E)
 
-ログイン → マスタ(契約・配合・ビン) → 出荷予定 → 出荷実績 → 動荷重 → 単位量計量印字記録の PDF と納入書の PDF → 削除の連動 → 権限 → ログアウトを、HTTP だけで 1 本の流れとして通す(`test/e2e/scenario.ts`)。ブラウザーは使わない(Playwright は入れていない)。
+ログイン → マスタ(契約・配合・ビン) → 出荷予定 → 出荷実績 → 動荷重 → 単位量計量印字記録の PDF と納入書の PDF → 削除の連動 → 権限 → ログアウトを、HTTP だけで 1 本の流れとして通す(`test/e2e/scenario.ts`)。ブラウザーは使わない(`playwright-core` はスクリーンショット用で、この確認には使わない)。
 
 - `npm run check` の中(`test/e2e/scenario.test.ts`): 小さな架空の旧 DB を移行した DB で、`app.request()` から通す。`LEGACY_SHUKKA_DB=<旧 DB>` を付けると、実サンプル DB の写しでも通す。
 - `npm run test:e2e`: この README の手順(移行 → `add-user` → 起動)をコマンドで走らせ、起動した実サーバーへ `fetch` で通す。`LEGACY_SHUKKA_DB=<旧 DB>` を付けると実サンプル DB の写しで走る。

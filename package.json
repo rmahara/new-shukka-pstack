@@ -16,7 +16,8 @@
     "add-user": "node tools/add-user.ts",
     "start": "node src/web/server.ts",
     "test:real-sample": "vitest run test/migrate/real-sample.test.ts",
-    "test:e2e": "node test/e2e/real-server.ts"
+    "test:e2e": "node test/e2e/real-server.ts",
+    "screenshots": "node tools/screenshots.ts"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.11",
@@ -32,6 +33,7 @@
     "eslint": "^10.16.0",
     "fontkit": "^3.0.0",
     "pdfjs-dist": "^6.5.438",
+    "playwright-core": "^1.65.2",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.75.0",
     "vitest": "^5.1.2"
