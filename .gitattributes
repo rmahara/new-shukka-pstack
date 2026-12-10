@@ -1,2 +1,5 @@
 # IPA フォントは配布物のまま (改変なし) 再配布する条件なので、改行コードの変換をしない
 assets/fonts/* -text
+
+# Windows のバッチファイルは CRLF で固定する (LF だと goto やラベルが誤動作することがある)
+*.bat text eol=crlf

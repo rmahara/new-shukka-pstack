@@ -27,6 +27,19 @@ npm run migrate -- <旧 DB のファイル> <作る新 DB のファイル>
 LEGACY_SHUKKA_DB=../legacy-shukka/publish/shukka.db npm run test:real-sample
 ```
 
+## Windows で起動する(`start-shukka.bat`)
+
+リポジトリ直下の `start-shukka.bat` をダブルクリックする。Node.js 24 以上が要る。
+
+- `node_modules` がなければ `npm ci` を走らせる。
+- DB(既定は `data\shukka.db`)がなければ作る。`..\legacy-shukka\publish\shukka.db` か環境変数 `SHUKKA_LEGACY_DB` があれば、移すか空で始めるかを聞く(Y / N)。
+- 新しい DB には管理者 `admin`(権限 `kanri`)を作り、乱数のパスワードを **1 回だけ** 表示する。控えてから Enter を押す。
+- 起動して、ブラウザーで `http://127.0.0.1:3000/` を開く。止めるときは Ctrl+C。
+
+環境変数(すべて任意): `SHUKKA_DB`(DB のファイル)、`PORT`、`SHUKKA_LEGACY_DB`、`SHUKKA_NO_BROWSER=1`(ブラウザーを開かない)。2 回目からは DB があるので、そのまま起動する。
+
+バッチファイルは **ASCII だけ・CRLF** で保つ(`.gitattributes` で固定)。日本語や LF にすると、cmd のコードページや `goto` で誤動作する。日本語を出す Node ツールの表示は、バッチの先頭の `chcp 65001` で UTF-8 にして化けないようにしている。
+
 ## 起動の手順(認証とマスタの画面)
 
 最初の 1 回は、DB を作り、利用者を足してから起動する。DB のファイル(`*.db`)、パスワード、署名の秘密の値は、リポジトリに入れない。
