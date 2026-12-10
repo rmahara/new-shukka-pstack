@@ -2,34 +2,36 @@
    外部のフォント・画像は使わない (社内 LAN のオフライン前提。CSP も自分の出どころだけ許す)。
    アクセントは青 1 色とニュートラルのグレー。文字と背景の組は WCAG AA (通常の文字 4.5:1) を満たす。 */
 
+/* 配色は color-scheme で決める。既定 (属性なし) は OS の設定に従い、<html data-theme="light|dark"> で固定する (theme.js)。
+   色は light-dark(ライトの値, ダークの値) で 1 か所に書く */
 :root {
   color-scheme: light dark;
 
   /* 色 */
-  --bg: #f3f5f9;
-  --surface: #ffffff;
-  --surface-sunken: #eef2f7; /* 表の見出し、読み取り専用の欄 */
-  --zebra: #f9fafc;
-  --hover: #eef4ff;
-  --border: #d8dee7;
-  --border-strong: #7a8697;
-  --text: #1b2430;
-  --text-muted: #4a5668;
-  --accent: #1d5fd1;
-  --accent-hover: #174ea8;
-  --accent-soft: #e6eefc;
-  --on-accent: #ffffff;
-  --danger: #b42318;
-  --danger-soft: #fdeceb;
-  --danger-border: #e8a29b;
-  --warn: #7a4a00;
-  --warn-soft: #fff5de;
-  --warn-border: #e3bd6b;
-  --ok: #14683a;
-  --ok-soft: #e6f5ec;
-  --ok-border: #8ccaa5;
-  --disabled-bg: #edf0f4;
-  --disabled-text: #6b7686;
+  --bg: light-dark(#f3f5f9, #0f141b);
+  --surface: light-dark(#ffffff, #171e28);
+  --surface-sunken: light-dark(#eef2f7, #1f2835); /* 表の見出し、読み取り専用の欄 */
+  --zebra: light-dark(#f9fafc, #1a222d);
+  --hover: light-dark(#eef4ff, #1d2a40);
+  --border: light-dark(#d8dee7, #2d3746);
+  --border-strong: light-dark(#7a8697, #71819a);
+  --text: light-dark(#1b2430, #e8edf4);
+  --text-muted: light-dark(#4a5668, #a9b5c6);
+  --accent: light-dark(#1d5fd1, #7cacff);
+  --accent-hover: light-dark(#174ea8, #a2c3ff);
+  --accent-soft: light-dark(#e6eefc, #1c2c4a);
+  --on-accent: light-dark(#ffffff, #0b1424);
+  --danger: light-dark(#b42318, #ff9a90);
+  --danger-soft: light-dark(#fdeceb, #3a1f21);
+  --danger-border: light-dark(#e8a29b, #7d3a3a);
+  --warn: light-dark(#7a4a00, #f1c46c);
+  --warn-soft: light-dark(#fff5de, #3a2f16);
+  --warn-border: light-dark(#e3bd6b, #7d6425);
+  --ok: light-dark(#14683a, #7fd6a0);
+  --ok-soft: light-dark(#e6f5ec, #173325);
+  --ok-border: light-dark(#8ccaa5, #2f6b49);
+  --disabled-bg: light-dark(#edf0f4, #232c38);
+  --disabled-text: light-dark(#6b7686, #8896aa);
 
   /* 文字 */
   --font: system-ui, "Segoe UI", "Yu Gothic UI", "Meiryo UI", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans CJK JP", sans-serif;
@@ -47,45 +49,16 @@
   --sp-6: 2.25rem;
   --radius: 8px;
   --radius-sm: 6px;
-  --shadow-sm: 0 1px 2px rgb(16 24 40 / 0.06);
-  --shadow-md: 0 2px 8px rgb(16 24 40 / 0.12);
+  --shadow-sm: 0 1px 2px light-dark(rgb(16 24 40 / 0.06), rgb(0 0 0 / 0.4));
+  --shadow-md: 0 2px 8px light-dark(rgb(16 24 40 / 0.12), rgb(0 0 0 / 0.5));
 
   /* 部品の寸法 */
   --control-h: 2.25rem;
   --label-w: 12rem;
   --content-max: 1440px;
 }
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0f141b;
-    --surface: #171e28;
-    --surface-sunken: #1f2835;
-    --zebra: #1a222d;
-    --hover: #1d2a40;
-    --border: #2d3746;
-    --border-strong: #71819a;
-    --text: #e8edf4;
-    --text-muted: #a9b5c6;
-    --accent: #7cacff;
-    --accent-hover: #a2c3ff;
-    --accent-soft: #1c2c4a;
-    --on-accent: #0b1424;
-    --danger: #ff9a90;
-    --danger-soft: #3a1f21;
-    --danger-border: #7d3a3a;
-    --warn: #f1c46c;
-    --warn-soft: #3a2f16;
-    --warn-border: #7d6425;
-    --ok: #7fd6a0;
-    --ok-soft: #173325;
-    --ok-border: #2f6b49;
-    --disabled-bg: #232c38;
-    --disabled-text: #8896aa;
-    --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
-    --shadow-md: 0 2px 8px rgb(0 0 0 / 0.5);
-  }
-}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
 
 /* 基本 */
 *, *::before, *::after { box-sizing: border-box; }
@@ -133,6 +106,16 @@ h3 { margin: var(--sp-5) 0 var(--sp-2); padding-top: var(--sp-4); border-top: 1p
 .user { display: inline-flex; align-items: center; gap: var(--sp-2); }
 .user-name { font-weight: 600; }
 .logout button { height: 2rem; padding: 0 var(--sp-3); font-size: var(--fs-sm); }
+
+/* 表示テーマの切り替え (システム / ライト / ダーク)。バーの右端、ユーザー名の左。ログイン前の画面にも出す */
+.theme-switch { display: inline-flex; margin-left: auto; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); overflow: hidden; }
+.theme-switch + .logout { margin-left: 0; }
+.guest .theme-switch { margin-left: 0; }
+.theme-switch button { height: 1.75rem; padding: 0 var(--sp-3); border: 0; border-radius: 0; background: transparent; color: var(--text-muted); font-size: var(--fs-sm); transition: none; }
+.theme-switch button + button { border-left: 1px solid var(--border); }
+.theme-switch button:hover { background: var(--surface-sunken); color: var(--text); }
+.theme-switch button:focus-visible { outline-offset: -2px; }
+.theme-switch button[aria-pressed="true"], .theme-switch button[aria-pressed="true"]:hover { background: var(--accent); color: var(--on-accent); }
 
 /* ログイン前の画面 (ログイン、見つからない、など)。中央の 1 枚のカード */
 .guest .bar { justify-content: center; }

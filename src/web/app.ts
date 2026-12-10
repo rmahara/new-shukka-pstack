@@ -31,6 +31,7 @@ export function createApp(options: AppOptions): Hono<Env> {
   const app = new Hono<Env>();
   const js = asset('app.js');
   const css = asset('app.css');
+  const theme = asset('theme.js');
 
   const secure = secureHeaders({
     contentSecurityPolicy: {
@@ -52,6 +53,7 @@ export function createApp(options: AppOptions): Hono<Env> {
   });
 
   app.get('/app.js', (c) => c.body(js, 200, { 'Content-Type': 'text/javascript; charset=utf-8' }));
+  app.get('/theme.js', (c) => c.body(theme, 200, { 'Content-Type': 'text/javascript; charset=utf-8' }));
   app.get('/app.css', (c) => c.body(css, 200, { 'Content-Type': 'text/css; charset=utf-8' }));
   app.route('/', publicAuthRoutes(deps));
 

@@ -85,6 +85,16 @@ LEGACY_SHUKKA_DB=../legacy-shukka/publish/shukka.db npm run test:real-sample
 
 一覧の表は、全行を出す。行が 31 以上のときだけ、表の中でスクロールし、枠の下端に「表の中をスクロールすると、続きの行を見られます」と出す(`src/web/public/app.css` の `.table-wrap`)。
 
+### 表示テーマ(システム / ライト / ダーク)
+
+上部のバーの右側(ユーザー名の左。ログイン画面ではロゴの横)に、「システム / ライト / ダーク」の 3 つのボタンがある。選んでいるものは色で示し、`aria-pressed` にも入る。Tab で届き、Space か Enter で選べる。
+
+- **システム**(既定): OS(ブラウザー)の配色の設定に従う。OS の設定を変えると、画面を開いたままでもその場で変わる。
+- **ライト** / **ダーク**: OS の設定に関わらず、その配色に固定する。
+- 選んだものは、このブラウザーの `localStorage`(キー `shukka-theme`)にだけ保存し、次からも覚える。サーバーにも Cookie にも送らない。値が壊れていたり、`localStorage` が使えなくても、システムとして動く(その場合、画面を替えると選択は戻る)。
+- 実装は `src/web/public/theme.js`(`<head>` で同期に読み、描画の前に `<html data-theme>` を決める。システムのときは属性なし)と、`app.css` 先頭の `color-scheme` と `light-dark()`(色は 1 か所に、ライトの値とダークの値を並べて書く)。`light-dark()` は Chrome / Edge 123 以降、Firefox 120 以降、Safari 17.5 以降で動く。それより古いブラウザーでは配色が崩れる。
+- PDF の帳票(紙)の見た目は、テーマに依存しない。
+
 ### キーボード操作
 
 入力欄のあるデータ入力フォーム(`data-guard` のあるフォーム。マスタ、出荷予定・実績、動荷重、設定)の中だけで効く。実装は `src/web/public/app.js` の 1 か所(`document` への委譲イベント)で、業務のルールは持たない。
@@ -108,12 +118,12 @@ npm run test:browser
 見た目を直すときの確認用。この PC の Microsoft Edge か Chrome を `playwright-core` で動かす(ブラウザーのダウンロードはしない)。旧 DB を一時フォルダへ移した写しで実サーバーを起動し、ログインして全画面(入力の誤り・409 の競合・空の状態を含む)を、幅 1280px と 1024px で撮る。一時の DB は終わると消える。
 
 ```
-npm run screenshots -- <画像を置くフォルダ> [旧 DB のファイル] [--dark]
+npm run screenshots -- <画像を置くフォルダ> [旧 DB のファイル] [--dark] [--theme=light|dark]
 ```
 
 見た目(色、余白、角丸、文字の大きさ)は `src/web/public/app.css` の先頭にある CSS 変数(デザイントークン)で決める。外部のフォント・画像・CDN は使わない(システムフォントだけ)。
 
-旧 DB の既定は `../legacy-shukka/publish/shukka.db`(読むだけ)。`--dark` を付けると、ブラウザーの配色を暗い方にして撮る(画面の配色は `prefers-color-scheme` に従う)。画像はリポジトリに入れない(置き場所は、リポジトリの外のフォルダにする)。
+旧 DB の既定は `../legacy-shukka/publish/shukka.db`(読むだけ)。`--dark` を付けると、ブラウザー(OS)の配色を暗い方にして撮る(テーマは既定のシステム)。`--theme=light|dark` を付けると、画面のテーマをその値に固定して撮る(OS の配色とは別)。画像はリポジトリに入れない(置き場所は、リポジトリの外のフォルダにする)。
 
 ## 通しの確認(E2E)
 

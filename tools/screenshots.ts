@@ -1,6 +1,7 @@
 // 全画面のスクリーンショットを撮る (見た目の確認用。画像はリポジトリに入れない)。
-//   npm run screenshots -- <画像を置くフォルダ> [旧 DB のファイル] [--dark]
-// --dark は、ブラウザーの配色を暗い方 (prefers-color-scheme: dark) にして撮る。
+//   npm run screenshots -- <画像を置くフォルダ> [旧 DB のファイル] [--dark] [--theme=light|dark]
+// --dark は、ブラウザー (OS) の配色を暗い方 (prefers-color-scheme: dark) にして撮る (テーマは既定のシステム)。
+// --theme=light|dark は、画面のテーマ切り替えをその値に固定して撮る (OS の配色とは別。localStorage に入れる)。
 // 旧 DB (既定 ../legacy-shukka/publish/shukka.db) は読むだけ。一時フォルダに移した DB の写しで実サーバーを起動し、
 // ブラウザー (この PC の Edge か Chrome。ダウンロードはしない) でログインして、代表的な状態を 1280px と 1024px の幅で撮る。
 // 一時の DB とログインのパスワードは、終わると消える (パスワードは都度乱数で、どこにも書かない)。
@@ -26,6 +27,15 @@ const EMPTY_DAY = '2026-12-20';
 
 /** 撮るときのブラウザーの配色 (--dark で暗い方) */
 let colorScheme: 'light' | 'dark' = 'light';
+/** 画面のテーマの固定 (null はシステム)。保存先の名前は src/web/public/theme.js と同じ */
+let fixedTheme: 'light' | 'dark' | null = null;
+const THEME_KEY = 'shukka-theme';
+
+async function newContext(browser: Browser): Promise<BrowserContext> {
+  const context = await browser.newContext({ viewport: { width: WIDTHS[0], height: HEIGHT }, colorScheme });
+  if (fixedTheme !== null) await context.addInitScript(([key, value]) => localStorage.setItem(key as string, value as string), [THEME_KEY, fixedTheme]);
+  return context;
+}
 
 type Shooter = (name: string) => Promise<void>;
 
@@ -174,7 +184,7 @@ async function reportScreens(origin: string, shoot: Shooter, page: Page): Promis
 }
 
 async function generalUserScreens(browser: Browser, origin: string, outDir: string, password: string): Promise<void> {
-  const context = await browser.newContext({ viewport: { width: WIDTHS[0], height: HEIGHT }, colorScheme });
+  const context = await newContext(browser);
   const page = await context.newPage();
   const shoot = makeShooter(outDir, () => page);
   await login(page, origin, 'ippan1', password);
@@ -192,9 +202,11 @@ async function generalUserScreens(browser: Browser, origin: string, outDir: stri
 
 async function main(args: readonly string[]): Promise<number> {
   colorScheme = args.includes('--dark') ? 'dark' : 'light';
-  const [outArg, legacyArg, ...rest] = args.filter((a) => a !== '--dark');
+  const themeArg = args.find((a) => a.startsWith('--theme='))?.slice('--theme='.length);
+  fixedTheme = themeArg === 'light' || themeArg === 'dark' ? themeArg : null;
+  const [outArg, legacyArg, ...rest] = args.filter((a) => a !== '--dark' && !a.startsWith('--theme='));
   if (outArg === undefined || rest.length > 0) {
-    process.stderr.write('使い方: npm run screenshots -- <画像を置くフォルダ> [旧 DB のファイル] [--dark]\n');
+    process.stderr.write('使い方: npm run screenshots -- <画像を置くフォルダ> [旧 DB のファイル] [--dark] [--theme=light|dark]\n');
     return 2;
   }
   const legacy = path.resolve(legacyArg ?? DEFAULT_LEGACY);
@@ -219,7 +231,7 @@ async function main(args: readonly string[]): Promise<number> {
   const origin = `http://127.0.0.1:${typeof address === 'object' && address !== null ? address.port : 0}`;
   const browser = await launch();
   try {
-    const context = await browser.newContext({ viewport: { width: WIDTHS[0], height: HEIGHT }, colorScheme });
+    const context = await newContext(browser);
     const page = await context.newPage();
     page.on('dialog', (dialog) => void dialog.accept());
     const shoot = makeShooter(outDir, () => page);
