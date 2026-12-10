@@ -169,7 +169,9 @@ function main(args: readonly string[]): number {
       process.stderr.write(`${error.message}\n`);
       return 1;
     }
-    process.stderr.write(`${error instanceof Error ? (error.stack ?? error.message) : String(error)}\n`);
+    // 手順の誤り (新 DB がすでにある、空でない、旧 DB の形が違う) は、利用者向けの文だけを出す。想定外の失敗はスタックも出す
+    const expected = error instanceof TargetExistsError || error instanceof TargetNotEmptyError || error instanceof LegacyFormatError;
+    process.stderr.write(`${error instanceof Error ? (expected ? error.message : (error.stack ?? error.message)) : String(error)}\n`);
     return 2;
   }
 }

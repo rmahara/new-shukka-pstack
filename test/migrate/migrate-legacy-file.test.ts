@@ -131,6 +131,17 @@ describe('コマンド node tools/migrate-legacy.ts', () => {
     expect(result.stderr).toContain('T_JISSEKI [2026-12-01 / 1 / 1 / 2] SEIZO_RYO が空です');
   });
 
+  it('新 DB のファイルがすでにあれば、書かずに終了コード 2 で止まり、スタックトレースは出さない', () => {
+    const target = path.join(dir, 'new.db');
+    expect(run(legacyPath, target).status).toBe(0);
+
+    const result = run(legacyPath, target);
+
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain('がすでにあります。上書きしません');
+    expect(result.stderr).not.toContain('    at ');
+  });
+
   it('引数が足りなければ、使い方を出して終了コード 2', () => {
     const result = run(legacyPath);
 
