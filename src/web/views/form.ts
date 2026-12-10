@@ -69,13 +69,17 @@ export function errorSummary(errors: readonly FieldError[], notice: string | nul
     ${notice !== null ? html`<div class="notice" role="status">${notice}</div>` : ''}`;
 }
 
-/** ほかの人が先に更新したときの案内。送った値を読み取り専用で並べる (設計書 7.3 の 4) */
+/** ほかの人が先に更新したときの案内。送った値を読み取り専用で並べ、最新の値と違う項目には最新の値を添える (設計書 7.3 の 4) */
 export function staleBlock(state: FormState, labels: readonly (readonly [string, string])[]): Html {
   if (state.submitted === null) return html``;
   const submitted = state.submitted;
-  return html`<div class="errors" role="alert">
+  return html`<div class="errors conflict" role="alert">
     <p>ほかの人が先に更新しました。入力欄には最新の内容を出しています。送った内容は次のとおりです。必要なら入力し直してください。</p>
-    <dl class="submitted">${labels.map(([name, label]) => html`<dt>${label}</dt><dd>${submitted[name] ?? ''}</dd>`)}</dl>
+    <dl class="submitted">${labels.map(([name, label]) => {
+      const sent = submitted[name] ?? '';
+      const latest = state.values[name] ?? '';
+      return html`<div class="${sent === latest ? 'same' : 'differs'}"><dt>${label}</dt><dd>${sent}</dd>${sent === latest ? '' : html`<dd class="latest">${latest}</dd>`}</div>`;
+    })}</dl>
   </div>`;
 }
 
