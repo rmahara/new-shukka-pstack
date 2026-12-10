@@ -14,7 +14,8 @@
       event.preventDefault();
       return;
     }
-    dirty = false;
+    // 入力欄のあるフォームを送ったときだけ、警告を解く (別のフォーム、たとえば出荷日の「表示」を送っても、入力中の値は消えるので警告を残す)
+    if (form.hasAttribute('data-guard')) dirty = false;
   });
   window.addEventListener('beforeunload', (event) => {
     if (dirty) event.preventDefault();
