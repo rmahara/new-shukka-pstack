@@ -7,7 +7,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p test/browser",
     "lint": "eslint .",
     "test": "vitest run",
     "check": "npm run typecheck && npm run lint && npm run test",
@@ -17,6 +17,7 @@
     "start": "node src/web/server.ts",
     "test:real-sample": "vitest run test/migrate/real-sample.test.ts",
     "test:e2e": "node test/e2e/real-server.ts",
+    "test:browser": "vitest run -c vitest.browser.config.ts",
     "screenshots": "node tools/screenshots.ts"
   },
   "dependencies": {

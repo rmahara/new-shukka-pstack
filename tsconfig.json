@@ -15,5 +15,6 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["src", "test", "tools", "vitest.config.ts"]
+  "include": ["src", "test", "tools", "vitest.config.ts", "vitest.browser.config.ts"],
+  "exclude": ["test/browser"]
 }
