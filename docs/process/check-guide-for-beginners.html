@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>「型検査 + lint + テスト」は何を自動で確かめているか（初心者向け）</title>
+<style>
+  :root {
+    --bg: #f4f6fa; --card: #fff; --ink: #1c2333; --sub: #566078; --line: #dde2ec;
+    --accent: #1f5fd6; --accent-bg: #e8f0fe; --ok: #137a3c; --ok-bg: #e6f5ec;
+    --warn: #8a5a00; --warn-bg: #fff4d9; --bad: #b3261e; --bad-bg: #fdecea;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 1rem; }
+  body { margin: 0; background: var(--bg); color: var(--ink); line-height: 1.8;
+    font-family: system-ui, "Yu Gothic UI", "Meiryo UI", "Hiragino Sans", sans-serif; font-size: 16px; }
+  .layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 2rem; max-width: 1240px; margin: 0 auto; padding: 1.5rem; }
+  nav { position: sticky; top: 1rem; align-self: start; font-size: .9rem; }
+  nav strong { display: block; margin-bottom: .5rem; color: var(--sub); font-size: .8rem; letter-spacing: .04em; }
+  nav a { display: block; padding: .3rem .6rem; border-left: 3px solid var(--line); color: var(--sub); text-decoration: none; }
+  nav a:hover, nav a:focus-visible { color: var(--accent); border-left-color: var(--accent); background: var(--accent-bg); outline: none; }
+  main > section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 1.5rem 1.75rem; margin-bottom: 1.25rem; }
+  h1 { font-size: 1.7rem; margin: 0 0 .25rem; }
+  h2 { font-size: 1.25rem; margin: 0 0 1rem; padding-left: .75rem; border-left: 4px solid var(--accent); }
+  h3 { font-size: 1.02rem; margin: 1.4rem 0 .5rem; }
+  p { margin: .5rem 0; }
+  .lead { color: var(--sub); margin: 0; }
+  .note { font-size: .85rem; color: var(--sub); }
+  table { width: 100%; border-collapse: collapse; font-size: .92rem; margin: .75rem 0; }
+  th, td { padding: .5rem .65rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { background: #f0f3f9; font-weight: 600; white-space: nowrap; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .75rem; margin: 1rem 0; }
+  .kpi { border: 1px solid var(--line); border-radius: 10px; padding: .75rem 1rem; background: #fbfcfe; }
+  .kpi b { display: block; font-size: 1.7rem; line-height: 1.2; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .kpi span { font-size: .82rem; color: var(--sub); }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .box { border: 1px solid var(--line); border-radius: 10px; padding: .85rem 1.1rem; }
+  .box.good { background: var(--ok-bg); border-color: #bfe3cc; }
+  .box.bad { background: var(--bad-bg); border-color: #f2c4bf; }
+  .box.caution { background: var(--warn-bg); border-color: #f0d99a; }
+  .box h3 { margin-top: 0; }
+  ul, ol { margin: .4rem 0; padding-left: 1.4rem; } li { margin: .25rem 0; }
+  code { background: #eef1f7; padding: .05rem .35rem; border-radius: 4px; font-size: .88em; }
+  pre { background: #1c2333; color: #e8ecf5; border-radius: 8px; padding: .8rem 1rem; overflow-x: auto; font-size: .85rem; line-height: 1.6; margin: .6rem 0; }
+  pre .ok { color: #7ee2a0; } pre .ng { color: #ff9b94; } pre .dim { color: #9aa5bd; }
+  .flow { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin: .75rem 0; font-size: .9rem; }
+  .flow span { background: var(--accent-bg); color: var(--accent); border-radius: 6px; padding: .3rem .7rem; font-weight: 600; }
+  .flow i { color: var(--sub); font-style: normal; }
+  .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .9rem; margin: 1rem 0; }
+  .three .box b.big { display: block; font-size: 1.1rem; color: var(--accent); }
+  .three .box .cmd { font-size: .8rem; color: var(--sub); }
+  .bars { display: grid; grid-template-columns: 11rem 1fr 4.5rem; gap: .35rem .75rem; align-items: center; font-size: .88rem; margin: .75rem 0; }
+  .bars .lab { color: var(--sub); }
+  .bars .trk { background: #edf0f6; border-radius: 4px; height: 16px; }
+  .bars .fill { background: var(--accent); height: 16px; border-radius: 4px; }
+  .bars .val { text-align: right; font-variant-numeric: tabular-nums; }
+  .term { font-size: .85rem; background: var(--accent-bg); border-radius: 8px; padding: .5rem .8rem; margin: .6rem 0; }
+  details { border: 1px solid var(--line); border-radius: 8px; padding: .4rem .9rem; margin: .5rem 0; background: #fbfcfe; }
+  summary { cursor: pointer; font-weight: 600; }
+  footer { color: var(--sub); font-size: .8rem; padding: 0 0 2rem; }
+  td:first-child { white-space: nowrap; }
+  @media (max-width: 1100px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } nav { position: static; } .cols, .three { grid-template-columns: 1fr; } }
+  @media print { nav { display: none; } .layout { display: block; } main > section { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav aria-label="目次">
+  <strong>目次</strong>
+  <a href="#overview">1. 全体像</a>
+  <a href="#types">2. 型検査</a>
+  <a href="#lint">3. lint</a>
+  <a href="#tests">4. テスト</a>
+  <a href="#kinds">5. テストの種類と件数</a>
+  <a href="#examples">6. 具体例</a>
+  <a href="#browser">7. 別枠のテスト</a>
+  <a href="#read">8. 結果の読み方</a>
+  <a href="#notcovered">9. 確かめていないこと</a>
+</nav>
+<main>
+
+<section id="overview">
+  <h1>「型検査 + lint + テスト」は何を自動で確かめているか</h1>
+  <p class="lead">リポジトリで <code>npm run check</code> と打つと、人が操作しなくても、3種類の確認が順に走ります。この資料は、その中身をプログラミングの初心者向けに説明したものです。数字は 2026-12-16 に実際に実行して確かめた値です。</p>
+  <div class="kpis">
+    <div class="kpi"><b>3 段</b><span>型検査 → lint → テスト の順に実行</span></div>
+    <div class="kpi"><b>1,034</b><span>自動テストの総数（通過 1,026、スキップ 8、失敗 0）</span></div>
+    <div class="kpi"><b>61</b><span>テストのファイル数</span></div>
+    <div class="kpi"><b>約 17 秒</b><span>型検査だけの所要時間（この PC で測定）</span></div>
+  </div>
+
+  <h3>3つの確認を、文章の校正にたとえると</h3>
+  <div class="three">
+    <div class="box"><b class="big">① 型検査</b>
+      <p>「数字の欄に文字が入っていないか」を、プログラムを動かす前に調べる。<br>文章でいえば、<b>誤字や文法の誤り</b>の確認。</p>
+      <span class="cmd">コマンド: <code>tsc --noEmit</code></span></div>
+    <div class="box"><b class="big">② lint（リント）</b>
+      <p>プロジェクトで決めた<b>書き方のルール</b>を破っていないかを調べる。<br>文章でいえば、<b>社内の表記ルール</b>の確認。</p>
+      <span class="cmd">コマンド: <code>eslint .</code></span></div>
+    <div class="box"><b class="big">③ テスト</b>
+      <p>プログラムを<b>実際に動かして</b>、期待した結果になるかを調べる。<br>文章でいえば、<b>声に出して読み、内容が正しいか</b>確かめること。</p>
+      <span class="cmd">コマンド: <code>vitest run</code></span></div>
+  </div>
+  <div class="flow"><span>型検査</span><i>→</i><span>lint</span><i>→</i><span>テスト</span><i>→</i><span>全部通ったらコミット</span></div>
+  <p class="note">どれか1つでも失敗すると、そこで止まります。軽い確認を先に、重い確認（実際に動かす）を後にしているのは、早く失敗に気づくためです。</p>
+</section>
+
+<section id="types">
+  <h2>2. 型検査 — 動かす前に「種類の違い」を見つける</h2>
+  <p><b>型</b>とは、値の種類のことです。「数量は数値」「出荷日は日付の文字」のように、<b>入れてよいものの種類</b>をあらかじめ決めておきます。型検査は、その約束を破っている箇所を、プログラムを動かす前に見つけます。</p>
+  <div class="term"><b>用語</b> TypeScript（このシステムの言語）は、JavaScript に「型」を足した言語です。型検査は TypeScript の道具 <code>tsc</code> が行います。<code>--noEmit</code> は、検査だけを行い、出力ファイルは作らないという意味です。</div>
+
+  <h3>このプロジェクトで特に効いている点</h3>
+  <ul>
+    <li><b>小数の計算を専用の型で守っている。</b>配合の単位量や数量の計算は、普通の数値（<code>number</code>）だと 0.1 + 0.2 が 0.30000000000000004 になるような誤差が出ます。そこで、小数専用の型 <code>Dec</code>（decimal.js を包んだもの）に限り、<code>number</code> と混ぜて計算するとエラーになるようにしています。</li>
+    <li><b>「コード」と「ただの文字」を区別している。</b>契約コードやビン番号のような、検証済みの値には専用の型を付け、未検証の文字をそのまま渡せないようにしています。</li>
+    <li><b>2 つの設定を検査している。</b>本体のコード（<code>src</code>、<code>test</code>）と、ブラウザ操作のテスト（<code>test/browser</code>）です。</li>
+  </ul>
+
+  <h3>失敗するとどう見えるか（イメージ）</h3>
+<pre><span class="dim">// 数量は Dec 型の約束。普通の数値を渡している</span>
+const 合計 = 足す(数量, 0.1);
+<span class="ng">error TS2345: Argument of type 'number' is not assignable to parameter of type 'Dec'.</span></pre>
+  <p class="note">上は説明用の例で、実際のコードそのものではありません。実行する前にこの種の誤りを止めるのが型検査の役目です。</p>
+</section>
+
+<section id="lint">
+  <h2>3. lint — プロジェクトのルールを守っているか</h2>
+  <p>lint は、コードの<b>書き方のルール</b>を機械的に調べる道具です（このプロジェクトでは ESLint）。型検査では見つけられない「型としては正しいが、このプロジェクトでは禁止している書き方」を止めます。</p>
+
+  <h3>このプロジェクトで決めたルール</h3>
+  <table>
+    <tr><th>ルール</th><th>何を止めるか</th><th>なぜ</th></tr>
+    <tr><td>層の規則</td><td>計算の層（<code>domain</code>）から、DB・Web・ファイル・時計を呼ぶこと</td><td>計算を「入れた値だけで結果が決まる」純粋なものに保つ。テストが簡単で、結果が毎回同じになる</td></tr>
+    <tr><td>小数の入口の限定</td><td><code>decimal.js</code> を <code>domain/decimal.ts</code> 以外から読み込むこと</td><td>丸め方（0.5 は 0 から遠い方へ）を 1 か所に集めるため</td></tr>
+    <tr><td>丸めの禁止</td><td><code>Math.round</code>、<code>parseFloat</code>、<code>toFixed</code> を使うこと</td><td>これらは丸めや桁の扱いが旧システムと食い違う。専用の関数を使わせる</td></tr>
+    <tr><td>PDF の層</td><td>紙面の組み立てが DB や PDF ライブラリを直接触ること</td><td>紙面の位置計算を、PDF を作らずにテストできるようにする</td></tr>
+    <tr><td>標準の推奨ルール</td><td>使っていない変数、危険な書き方など</td><td>TypeScript ESLint の推奨設定</td></tr>
+  </table>
+  <p>止められたときのメッセージには、<b>代わりに何を使えばよいか</b>が書いてあります（例: 「Math.round は使わない。Dec の round を使う」）。人でも AI でも、迷わず直せるようにするためです。</p>
+
+  <h3>lint の規則そのものも、テストで確かめている</h3>
+  <p>「ルールを書いたつもりで、実は効いていなかった」を防ぐため、<code>test/lint/layer-rules.test.ts</code> の 22 件が、わざと禁止の書き方をしたコードを lint にかけ、<b>ちゃんと止まること</b>と、<b>許された書き方は止めないこと</b>を確かめています。</p>
+</section>
+
+<section id="tests">
+  <h2>4. テスト — 実際に動かして結果を確かめる</h2>
+  <p>テストは、「この入力なら、この結果になるはず」という約束をコードで書いたものです。プログラムを変えるたびに全部を自動で走らせ、<b>前に動いていたものが壊れていないか</b>を確かめます。</p>
+  <div class="term"><b>用語</b> 「テスト 1 件」は、1 つの約束（例:「2.25 を小数 1 桁に丸めると 2.3」）です。<b>Vitest</b> という道具が、1,034 件を順に実行します。ファイルは 61 個、この PC では約 20 秒で終わります。</div>
+  <h3>テストの書き方（3 ステップ）</h3>
+  <div class="flow"><span>準備: 入力を用意する</span><i>→</i><span>実行: 動かす</span><i>→</i><span>確認: 期待と比べる</span></div>
+  <p>多くのテストは、このとおりの形です。テストの題名は日本語で、<b>何を約束しているか</b>が読めるようにしています。</p>
+</section>
+
+<section id="kinds">
+  <h2>5. どんな種類のテストが、何件あるか</h2>
+  <p>1,034 件を、確かめる対象ごとに分けました（スキップの 8 件を含む）。</p>
+  <div class="bars">
+    <span class="lab">計算とルール</span><div class="trk"><div class="fill" style="width:100%"></div></div><span class="val">373</span>
+    <span class="lab">Web の画面と操作</span><div class="trk"><div class="fill" style="width:56.8%"></div></div><span class="val">212</span>
+    <span class="lab">旧 DB の移行</span><div class="trk"><div class="fill" style="width:41.8%"></div></div><span class="val">156</span>
+    <span class="lab">ユースケース</span><div class="trk"><div class="fill" style="width:28.2%"></div></div><span class="val">105</span>
+    <span class="lab">DB の定義</span><div class="trk"><div class="fill" style="width:18.5%"></div></div><span class="val">69</span>
+    <span class="lab">PDF の帳票</span><div class="trk"><div class="fill" style="width:16.9%"></div></div><span class="val">63</span>
+    <span class="lab">帳票の固定値照合</span><div class="trk"><div class="fill" style="width:6.2%"></div></div><span class="val">23</span>
+    <span class="lab">lint の規則</span><div class="trk"><div class="fill" style="width:5.9%"></div></div><span class="val">22</span>
+    <span class="lab">同時実行</span><div class="trk"><div class="fill" style="width:1.3%"></div></div><span class="val">5</span>
+    <span class="lab">道具（起動用）</span><div class="trk"><div class="fill" style="width:1.1%"></div></div><span class="val">4</span>
+    <span class="lab">通しの確認</span><div class="trk"><div class="fill" style="width:.5%"></div></div><span class="val">2</span>
+  </div>
+
+  <table>
+    <tr><th>種類</th><th class="num">件数</th><th>何を確かめているか（初心者向けの言い方）</th></tr>
+    <tr><td><b>計算とルール</b></td><td class="num">373</td><td>画面も DB も使わず、<b>計算と入力の決まりだけ</b>を確かめる。小数の丸め（例: 2.25 → 2.3、−0.5 → −1）、単位量の計算、納入書に載せる配合の並び、契約コードの形、日付が実在するか、など。最も数が多く、最も速い</td></tr>
+    <tr><td><b>Web の画面と操作</b></td><td class="num">212</td><td>画面を開いて、登録・更新・削除したときの結果。<b>未ログインならログイン画面に戻される</b>、一般の利用者には設定を変えさせない、同じコードは上書きせずエラーにする、入力ミスは欄の横に出して入力値は残す、など</td></tr>
+    <tr><td><b>旧 DB の移行</b></td><td class="num">156</td><td>旧システムの DB から新しい DB へ移したとき、<b>表ごとの件数、全行・全列の値、小数の桁</b>が合うか。旧 DB のファイルは 1 バイトも変えない。新 DB がすでにあれば、上書きせずに止まる</td></tr>
+    <tr><td><b>ユースケース</b></td><td class="num">105</td><td>「出荷予定を登録する」「動荷重のバッチを追加する」のような<b>業務の 1 操作</b>を、実際の DB に対して行う。出荷No・枝番・累計台数の付け方（最大 + 1）、版（version）による同時更新の検出など</td></tr>
+    <tr><td><b>DB の定義</b></td><td class="num">69</td><td>表・列・制約が設計どおりか。<b>壊れたデータを DB が拒むか</b>（存在しない日付、小文字のコード、親のない子など）</td></tr>
+    <tr><td><b>PDF の帳票</b></td><td class="num">63</td><td>A4 縦・A5 横の用紙サイズ、タイトルや表の位置（座標）、<b>行数の数え方</b>、日本語と数字が取り出せるか、フォントが改変されていないか（SHA-256）</td></tr>
+    <tr><td><b>帳票の固定値照合</b></td><td class="num">23</td><td>旧システムの伝票（2026-12-01 の 001-01-01）を基準にした、<b>手で確かめた正解の数値</b>との照合。例: セメント〔A〕 = round(1151 ÷ 3.80625, 1) = 302.4</td></tr>
+    <tr><td><b>lint の規則</b></td><td class="num">22</td><td>3 章のとおり。禁止の書き方が実際に止まるか</td></tr>
+    <tr><td><b>同時実行</b></td><td class="num">5</td><td><b>別々のプロセスが同時に登録</b>しても、番号が重ならず、欠けないか（100 件ずつ同時に登録するなど）。実際に子プロセスを起こして確かめる</td></tr>
+    <tr><td><b>道具（起動用）</b></td><td class="num">4</td><td>空の DB を作る道具、利用者を足す道具。パスワードが画面や標準出力に出ないこと</td></tr>
+    <tr><td><b>通しの確認</b></td><td class="num">2</td><td>ログイン → マスタ → 予定 → 実績 → 動荷重 → PDF → 削除の連動 → 権限 → ログアウトを、<b>1 本の流れ</b>で通す</td></tr>
+  </table>
+  <p class="note">合計 1,034 件 ＝ 通過 1,026 ＋ スキップ 8。スキップの内訳は 9 章に書きました。</p>
+
+  <h3>「テストが足りているか」を確かめるテスト</h3>
+  <p>業務ルールには、旧システムの調査で付けた番号（<code>R-T01</code> など）があります。<code>rule-coverage</code> という種類のテスト（計算 48 件、Web 34 件、動荷重 15 件）が、<b>すべてのルール番号について、題名にその番号を持つテストがあるか</b>を調べます。新しいルールを足してテストを書き忘れると、ここで失敗します。</p>
+</section>
+
+<section id="examples">
+  <h2>6. 具体例で見る</h2>
+
+  <h3>例 1: 丸め（計算）</h3>
+  <p>旧システムは「0.5 は 0 から遠い方へ丸める」ので、新しい計算も同じ結果でなければなりません。</p>
+  <table>
+    <tr><th>入力</th><th>期待する結果</th><th>確かめていること</th></tr>
+    <tr><td>2.25 を小数 1 桁に</td><td>2.3</td><td>偶数に丸める方式（2.2 になる）ではないこと</td></tr>
+    <tr><td>−0.5 を整数に</td><td>−1</td><td>マイナスも 0 から遠い方へ丸めること</td></tr>
+    <tr><td>5 を 2 桁の文字に</td><td>5.00</td><td>桁をそろえること</td></tr>
+    <tr><td>302.45 を 1 桁に</td><td>302.5</td><td>丸めてから固定小数にすること</td></tr>
+  </table>
+
+  <h3>例 2: 権限（Web）</h3>
+  <ul>
+    <li>未ログインで画面を開く、登録する、更新する、削除する → すべてログイン画面に戻され、<b>DB には何も書かれない</b>。</li>
+    <li>一般の利用者でも、予定・伝票・バッチの登録・更新・削除はできる。設定の変更はできない（見るだけ）。</li>
+    <li>パスワードを 5 回間違えると 15 分ロック。4 回目まではロックしない。</li>
+  </ul>
+
+  <h3>例 3: 同時に登録しても番号が重ならない（同時実行）</h3>
+  <p>2 人が同時に「出荷予定を登録」すると、うっかり同じ出荷Noを付けてしまう危険があります。テストでは、<b>20 契約に 100 件ずつ</b>を同時に登録し、出荷No・枝番・累計台数が重ならず、欠けないことを確かめています。同じ予定を 2 つのプロセスが同時に登録したときは、勝つのは 1 つだけで、もう 1 つは「重複」のエラーになります。</p>
+
+  <h3>例 4: 移行（旧 DB → 新 DB）</h3>
+  <p>旧システムのサンプル DB（36 伝票、66 バッチ、536 行など）を移した結果が、<b>全部の表の全部の行・全部の列</b>で一致することを確かめています。小数の「2.75」が「2.750」に変わるような、桁 1 つの違いも見つけます。</p>
+</section>
+
+<section id="browser">
+  <h2>7. 別枠のテスト（<code>npm run check</code> には入っていない）</h2>
+  <p>次の 3 つは、実行に時間がかかる、または外のもの（Edge ブラウザ、旧 DB）が要るため、<code>npm run check</code> とは別のコマンドにしてあります。</p>
+  <table>
+    <tr><th>コマンド</th><th>内容</th><th class="num">件数</th></tr>
+    <tr><td><code>npm run test:browser</code></td><td>実際のブラウザ（Edge）を起動して、<b>キーボード操作</b>（Enter で次の欄、Shift+Enter で前、ボタンは Space）、<b>テーマ切り替え</b>（システム・ライト・ダーク）、一覧の表示を確かめる</td><td class="num">49</td></tr>
+    <tr><td><code>npm run test:real-sample</code></td><td>旧システムの実際のサンプル DB を移し、全件を照合する。旧 DB のパスを環境変数 <code>LEGACY_SHUKKA_DB</code> に入れたときだけ走る</td><td class="num">7（check ではスキップ）</td></tr>
+    <tr><td><code>npm run test:e2e</code></td><td>実際にサーバーを起動して、HTTP 越しに通しのシナリオを走らせる</td><td class="num">—</td></tr>
+  </table>
+</section>
+
+<section id="read">
+  <h2>8. 結果の読み方</h2>
+  <p>全部通ると、最後はこのような表示になります（要点だけを抜き出した例）。</p>
+<pre><span class="dim">$ npm run check</span>
+<span class="dim">&gt; tsc --noEmit ...</span>              <span class="ok">（何も出なければ型の誤りなし）</span>
+<span class="dim">&gt; eslint .</span>                    <span class="ok">（何も出なければルール違反なし）</span>
+<span class="dim">&gt; vitest run</span>
+ <span class="ok">Test Files  60 passed | 1 skipped (61)</span>
+ <span class="ok">     Tests  1026 passed | 8 skipped (1034)</span></pre>
+  <p class="note">上の最後の 2 行は、手元で実行した結果の写しです。「1 skipped」のファイルは、旧 DB を使う移行のテスト（7 件）です。通しの確認のファイルは、1 件だけを飛ばすので「passed」に数えられます。</p>
+
+  <h3>失敗したとき</h3>
+  <ul>
+    <li><b>型検査の失敗</b> — どのファイルの何行目で、どの型が合わないかが出る。実行前なので、画面や DB は壊れていない。</li>
+    <li><b>lint の失敗</b> — 禁止の書き方と、代わりに使うものが出る。</li>
+    <li><b>テストの失敗</b> — 「期待した値」と「実際の値」が並んで出る。<b>テストを直すのではなく、まず本体の不具合かを疑う</b>のが基本。</li>
+  </ul>
+</section>
+
+<section id="notcovered">
+  <h2>9. この確認では確かめていないこと</h2>
+  <div class="cols">
+    <div class="box good">
+      <h3>自動で確かめられていること</h3>
+      <ul>
+        <li>計算の結果と丸め方（固定の正解値との照合）</li>
+        <li>入力の検査と、DB の制約</li>
+        <li>権限、ログイン、ロック</li>
+        <li>番号が同時登録でも重ならないこと</li>
+        <li>旧 DB から新 DB への移行（サンプル DB で、全件・全列）</li>
+        <li>PDF の用紙・位置・行数</li>
+        <li>書き方のルール（層の規則）</li>
+      </ul>
+    </div>
+    <div class="box caution">
+      <h3>まだ確かめていないこと</h3>
+      <ul>
+        <li><b>旧アプリの紙の印刷物との目視の照合</b>（固定の正解値は、旧システムの調査から手で作ったもの）</li>
+        <li><b>実際の日本語 IME での入力</b>（変換中の Enter は無視する処理はあるが、実機での通しの確認はしていない）</li>
+        <li><b>独立した立場の人・AI によるコードレビュー</b></li>
+        <li>本番相当の負荷、長時間の運用</li>
+        <li>Edge 以外のブラウザ（Chrome / Edge 123+、Firefox 120+、Safari 17.5+ を想定）</li>
+      </ul>
+    </div>
+  </div>
+  <h3>スキップされた 8 件</h3>
+  <p>旧システムのサンプル DB の場所（<code>LEGACY_SHUKKA_DB</code>）が環境変数にないと、実サンプルを使う 8 件（移行の 7 件、通しの確認の 1 件）は飛ばされます。<b>失敗ではなく、条件がそろわないので走らせていない</b>状態です。旧 DB を指定して走らせると、移行の 7 件は通ることを確かめています。</p>
+  <details><summary>初心者への一言: 「全部通った」は何を意味するか</summary>
+    <p>「全部通った」は、<b>書いてあるテストの範囲では、約束が守られている</b>という意味です。テストが書かれていない部分の正しさは、何も保証されません。だから、9 章の左右を見比べて、<b>何を確かめ、何をまだ確かめていないか</b>を知っておくことが大切です。</p>
+  </details>
+</section>
+
+<footer>
+  新しい出荷管理システム（new-shukka-pstack）のテスト解説。数字は 2026-12-16 に <code>tsc --noEmit</code>、<code>eslint .</code>、<code>vitest run</code> を実行して確かめた。関連資料: <code>docs/process/legacy-rebuild-summary.html</code>
+</footer>
+</main>
+</div>
+</body>
+</html>
