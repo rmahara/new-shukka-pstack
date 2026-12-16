@@ -76,3 +76,53 @@ describe('tools/add-user.ts', () => {
   });
 
 });
+
+describe('tools/reset-password.ts', () => {
+  beforeEach(() => {
+    run('init-db.ts', [dbFile]);
+    run('add-user.ts', [dbFile, 'admin', 'kanri', '管理者'], { SHUKKA_USER_PASSWORD: 'old-password-for-test' });
+  });
+
+  it('乱数のパスワードに替える。古いパスワードは使えず、新しいものでログインできる。ハッシュで保存する', async () => {
+    const r = run('reset-password.ts', [dbFile, 'admin']);
+    const pw = /パスワード: (\S+)/.exec(r.stdout)?.[1] ?? '';
+
+    expect(r.status).toBe(0);
+    expect(pw).toHaveLength(20);
+    const db = openExistingDb(dbFile);
+    expect((await login(db, 'admin', 'old-password-for-test', new Date())).ok).toBe(false);
+    expect((await login(db, 'admin', pw, new Date())).ok).toBe(true);
+    expect(JSON.stringify(db.prepare('SELECT * FROM m_user').all())).not.toContain(pw);
+    db.close();
+  });
+
+  it('環境変数で渡した値にする。標準出力に出ない。ロックと失敗の回数を戻し、ログイン中のセッションを消す', async () => {
+    const db = openExistingDb(dbFile);
+    const first = await login(db, 'admin', 'old-password-for-test', new Date());
+    for (let i = 0; i < 5; i += 1) await login(db, 'admin', 'wrong-password-xxxx', new Date());
+    expect(db.prepare('SELECT lock_made FROM m_user').get()).not.toEqual({ lock_made: null });
+    db.close();
+
+    const password = 'new-env-password-for-test';
+    const r = run('reset-password.ts', [dbFile, 'admin'], { SHUKKA_USER_PASSWORD: password });
+
+    expect(r.status).toBe(0);
+    expect(r.stdout).not.toContain(password);
+    const after = openExistingDb(dbFile);
+    expect(first.ok).toBe(true);
+    expect(after.prepare('SELECT COUNT(*) AS n FROM t_session').get()).toEqual({ n: 0 });
+    expect(after.prepare('SELECT login_shippai, lock_made FROM m_user').get()).toEqual({ login_shippai: 0, lock_made: null });
+    expect((await login(after, 'admin', password, new Date())).ok).toBe(true);
+    after.close();
+  });
+
+  it('知らない ID、短いパスワード、引数の不足のときは止まり、何も変えない', async () => {
+    const unknown = run('reset-password.ts', [dbFile, 'nobody']);
+    expect([unknown.status, unknown.stderr]).toEqual([1, 'ログイン ID nobody は登録されていません。\n']);
+    expect(run('reset-password.ts', [dbFile, 'admin'], { SHUKKA_USER_PASSWORD: 'short' }).status).toBe(1);
+    expect(run('reset-password.ts', [dbFile]).status).toBe(2);
+    const db = openExistingDb(dbFile);
+    expect((await login(db, 'admin', 'old-password-for-test', new Date())).ok).toBe(true);
+    db.close();
+  });
+});

@@ -86,3 +86,22 @@ export async function createUser(db: Database.Database, input: NewUser): Promise
     return okKekka(Number(result.lastInsertRowid));
   }).immediate();
 }
+
+/**
+ * パスワードの再設定 (道具 tools/reset-password.ts から呼ぶ。画面はない)。
+ * 失敗の回数とロックも戻し、その利用者の使用中のセッションは消す (古いパスワードで入った人を残さない)。
+ */
+export async function resetPassword(db: Database.Database, loginIdInput: string, password: string): Promise<Kekka<number>> {
+  const loginId = loginIdInput.trim();
+  if (password.length < PASSWORD_MIN_LENGTH || password.length > PASSWORD_MAX_LENGTH) {
+    return nyuryokuError('password', `パスワードは ${PASSWORD_MIN_LENGTH}〜${PASSWORD_MAX_LENGTH} 文字にしてください。`);
+  }
+  const passwordHash = await hashPassword(password);
+  return db.transaction((): Kekka<number> => {
+    const user = loginId.length <= LOGIN_ID_MAX_LENGTH ? findByLoginId(db, loginId) : null;
+    if (user === null) return nyuryokuError('login_id', `ログイン ID ${loginId} は登録されていません。`);
+    db.prepare('UPDATE m_user SET password_hash = ?, login_shippai = 0, lock_made = NULL, version = version + 1 WHERE user_id = ?').run(passwordHash, user.userId);
+    db.prepare('DELETE FROM t_session WHERE user_id = ?').run(user.userId);
+    return okKekka(user.userId);
+  }).immediate();
+}

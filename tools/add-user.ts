@@ -32,7 +32,10 @@ async function main(args: readonly string[], env: NodeJS.ProcessEnv): Promise<nu
     db.close();
   }
   process.stdout.write(`利用者を作りました: ${loginId.trim()}（${role === 'kanri' ? '管理者' : '一般'}）\n`);
-  if (generated) process.stdout.write(`パスワード: ${password}\n（この 1 回だけ表示します。控えてください）\n`);
+  if (generated) {
+    const bar = '='.repeat(44);
+    process.stdout.write(`${bar}\n ログイン ID: ${loginId.trim()}\n パスワード: ${password}\n （この 1 回だけ表示します。控えてください）\n${bar}\n`);
+  }
   return 0;
 }
 

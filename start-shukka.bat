@@ -65,6 +65,7 @@ pause
 
 rem ---- start ----
 :run
+echo [shukka] Login ID of the first administrator: admin  (its password was shown only at the first run)
 echo [shukka] Starting: http://127.0.0.1:%PORT%/   (Ctrl+C to stop)
 if defined SHUKKA_NO_BROWSER goto :serve
 start "" /min cmd /c "ping -n 4 127.0.0.1 >nul && start http://127.0.0.1:%PORT%/"
